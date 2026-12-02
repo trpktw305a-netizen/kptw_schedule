@@ -8,7 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Kaisei+Decol:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Shippori+Mincho:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Kaisei+Decol:wght@700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
     <style>
         @import "tailwindcss";
         html {
@@ -58,10 +58,9 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* メインコンテナ（後ろの雲が透けるよう霧を控えめに） */
+        /* メインコンテナ（多重blurを外して描画負荷を軽減しつつ透明感を維持） */
         body > div {
-            background: rgba(255, 255, 255, 0.20) !important;
-            backdrop-filter: blur(2px);
+            background: rgba(255, 255, 255, 0.26) !important;
             border-left: 2px solid rgba(255, 255, 255, 0.85);
             border-right: 2px solid rgba(255, 255, 255, 0.85);
             box-shadow: 0 0 30px rgba(186, 230, 253, 0.45);
@@ -69,9 +68,9 @@
 
         /* 枠なしの透かしフェードヘッダー */
         div.sticky.top-0 {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.32) 68%, rgba(255, 255, 255, 0) 100%) !important;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.36) 68%, rgba(255, 255, 255, 0) 100%) !important;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
             -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
             mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
             box-shadow: none !important;
@@ -124,11 +123,9 @@
             color: #7c6fb0;
         }
 
-/* カード全般（後ろの雲が透ける薄めの半透明パネル） */
+/* カード全般（blurを外して半透明濃度で雲の透け感を再現） */
         main > div.bg-white {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(253, 244, 255, 0.28) 100%) !important;
-            backdrop-filter: blur(2px);
-            -webkit-backdrop-filter: blur(2px);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(253, 244, 255, 0.40) 100%) !important;
             border: 2px solid rgba(255, 255, 255, 0.88) !important;
             border-radius: 28px !important;
             box-shadow:
@@ -223,7 +220,7 @@
 
         /* 選択日の開催カード（ふんわりクラウドカード） */
         #selectedDateEvents > div {
-            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 55%, #fdf2f8 100%) !important;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(240, 249, 255, 0.58) 55%, rgba(253, 242, 248, 0.58) 100%) !important;
             border: 2px solid #ffffff !important;
             border-radius: 20px !important;
             box-shadow:
@@ -237,11 +234,6 @@
             border: 3px solid #ffffff !important;
             border-radius: 28px !important;
             box-shadow: 0 16px 36px rgba(147, 197, 253, 0.4), 0 6px 18px rgba(244, 114, 182, 0.25) !important;
-        }
-
-        #selectedDateEvents > div {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(240, 249, 255, 0.48) 55%, rgba(253, 242, 248, 0.48) 100%) !important;
-            backdrop-filter: blur(2px);
         }
 
     </style>
@@ -286,7 +278,7 @@
                         </div>
                     </div>
                     <!-- 年月クイックピッカー（月ラベルタップで開閉） -->
-                    <div id="monthQuickPicker" class="hidden bg-white/85 backdrop-blur-xs border border-white rounded-2xl p-2 shadow-xs space-y-1.5">
+                    <div id="monthQuickPicker" class="hidden bg-white/85 border border-white rounded-2xl p-2 shadow-xs space-y-1.5">
                         <div class="flex items-center justify-between gap-1.5">
                             <select id="pickerYearSelect" onchange="applyPickerYearMonth()" class="flex-1 text-xs font-bold text-[#5b5494] bg-white/90 border border-sky-200 rounded-xl px-2 py-1"></select>
                             <div id="pickerMonthGrid" class="grid grid-cols-6 gap-1 flex-[2]"></div>
@@ -627,9 +619,6 @@
             if (cat === 'ドリフェス' || ev._isDreamfes) {
                 return 'ドリフェス';
             }
-            if (cat === 'ドリフェス' || ev._isDreamfes) {
-                return 'ドリフェス';
-            }
             if (cat === 'ツインズメモリー') {
                 return 'ツインズメモリー';
             }
@@ -685,170 +674,231 @@
             initApp();
         }
 
-        async function loadAllSchedules() {
-            const combined = [];
-            try {
-                // 1. public.events から取得
-                let { data: eventRows, error: eventErr } = await supabaseClient
-                    .from('events')
-                    .select('id, title, category, start_date, end_date, created_at, color')
-                    .order('start_date', { ascending: true });
-                if (eventErr && String(eventErr.message || '').toLowerCase().includes('color')) {
-                    const fallback = await supabaseClient.from('events').select('id, title, category, start_date, end_date, created_at').order('start_date', { ascending: true });
-                    eventRows = fallback.data; eventErr = fallback.error;
-                }
+        const SCHEDULE_CACHE_KEY = 'poketui_schedule_cache_v1';
 
-                if (!eventErr && eventRows) {
-                    eventRows.forEach(ev => {
-                        const cat = (ev.category || 'イベント').trim();
-                        combined.push({
-                            id: ev.id,
-                            source: 'event',
-                            title: ev.title,
-                            category: cat,
-                            release_type: cat === 'ガチャ' ? 'gacha' : 'event',
-                            start_date: ev.start_date,
-                            end_date: ev.end_date || ev.start_date,
-                            color: resolveFixedEventColor(cat, ev.title, ev.color || null)
-                        });
-                    });
-                }
-
-                // 2. public.items からガチャ・福袋・Choicebag・ドリフェス等を取得
-                const pageSize = 1000;
-                let from = 0;
-                let allItemRows = [];
-                while (true) {
-                    const { data: chunk, error: itemErr } = await supabaseClient
-                        .from('items')
-                        .select('gacha_group_name, gacha_start_date, gacha_end_date, release_type')
-                        .not('gacha_group_name', 'is', null)
-                        .range(from, from + pageSize - 1);
-
-                    if (itemErr || !chunk) break;
-                    allItemRows = allItemRows.concat(chunk);
-                    if (chunk.length < pageSize) break;
-                    from += chunk.length;
-                }
-
-                const gachaMap = new Map();
-                allItemRows.forEach(row => {
-                    const name = (row.gacha_group_name || '').trim();
-                    if (!name) return;
-                    const start = row.gacha_start_date || '';
-                    const end = row.gacha_end_date || '';
-                    if (!start && !end) return;
-
-                    if (!gachaMap.has(name)) {
-                        gachaMap.set(name, {
-                            start: start || end,
-                            end: end || start,
-                            releaseType: row.release_type || 'gacha'
-                        });
-                    } else {
-                        const prev = gachaMap.get(name);
-                        if (start && (!prev.start || start < prev.start)) prev.start = start;
-                        if (end && (!prev.end || end > prev.end)) prev.end = end;
-                    }
-                });
-
-                const specialCatColors = getSpecialCategoryColors();
-                const dreamfesBuckets = new Map();
-                gachaMap.forEach((info, name) => {
-                    const rawRelType = String(info.releaseType || 'gacha').trim();
-                    const relType = normalizeCalReleaseType(rawRelType);
-                    if (relType === 'dreamfes') {
-                        const dfPrefixMatch = name.match(/^(DF\d+)/i);
-                        const bucketKey = dfPrefixMatch
-                            ? `df_${dfPrefixMatch[1].toUpperCase()}_${info.start}_${info.end}`
-                            : `df_${info.start}_${info.end}`;
-                        if (!dreamfesBuckets.has(bucketKey)) {
-                            dreamfesBuckets.set(bucketKey, {
-                                start: info.start,
-                                end: info.end,
-                                shops: []
-                            });
-                        }
-                        const b = dreamfesBuckets.get(bucketKey);
-                        if (info.start && (!b.start || info.start < b.start)) b.start = info.start;
-                        if (info.end && (!b.end || info.end > b.end)) b.end = info.end;
-                        b.shops.push(name);
-                        return;
-                    }
-                    const catLabel = ({ gacha: 'ガチャ', fukubukuro: '福袋', dreamfes: 'ドリフェス', choicebag: 'Choicebag' }[relType] || 'イベント');
-                    combined.push({
-                        id: `gacha_${name}`,
-                        source: 'gacha',
-                        title: name,
-                        category: catLabel,
-                        release_type: relType,
-                        start_date: info.start,
-                        end_date: info.end,
-                        color: specialCatColors[relType] || specialCatColors[catLabel] || null
-                    });
-                });
-
-                dreamfesBuckets.forEach((b, bucketKey) => {
-                    b.shops.sort((a, c) => a.localeCompare(c, 'ja'));
-                    combined.push({
-                        id: `dreamfes_${bucketKey}`,
-                        source: 'gacha',
-                        title: b.shops.join(' / '),
-                        category: 'ドリフェス',
-                        release_type: 'dreamfes',
-                        start_date: b.start,
-                        end_date: b.end,
-                        color: specialCatColors['ドリフェス'] || specialCatColors.dreamfes || '#9c7eb8'
-                    });
-                });
-
-                // 同じ開催期間のドリフェス（events側の「ドリフェス」枠・ショップ登録枠・items由来のdorifesu枠）が重複して複数バーにならないよう統合
-                const mergedCombined = [];
-                const dfEntries = [];
-                combined.forEach(item => {
-                    const isDf = item.category === 'ドリフェス' || item.release_type === 'dreamfes' || (item.category === 'イベント' && (item.title || '').trim() === 'ドリフェス');
-                    if (!isDf) {
-                        mergedCombined.push(item);
-                        return;
-                    }
-                    const s = item.start_date || '';
-                    const e = item.end_date || s;
-                    const existing = dfEntries.find(x => !(x.end_date < s || x.start_date > e));
-                    const newShops = (item.title && item.title.trim() !== 'ドリフェス') ? splitMultiTitles(item.title) : [];
-                    if (!existing) {
-                        const normalized = {
-                            ...item,
-                            category: 'ドリフェス',
-                            release_type: 'dreamfes',
-                            title: newShops.length ? newShops.join(' / ') : 'ドリフェス',
-                            _mergedShopSet: new Set(newShops)
-                        };
-                        dfEntries.push(normalized);
-                        mergedCombined.push(normalized);
-                    } else {
-                        if (s && (!existing.start_date || s < existing.start_date)) existing.start_date = s;
-                        if (e && (!existing.end_date || e > existing.end_date)) existing.end_date = e;
-                        newShops.forEach(sh => existing._mergedShopSet.add(sh));
-                        if (existing._mergedShopSet.size > 0) {
-                            existing.title = Array.from(existing._mergedShopSet).join(' / ');
-                        }
-                        if (item.source === 'event') {
-                            existing.id = item.id;
-                            existing.source = 'event';
-                            if (item.color) existing.color = item.color;
-                        }
-                    }
-                });
-                combined.length = 0;
-                combined.push(...mergedCombined);
-            } catch (err) {
-                console.warn('読み込みエラー:', err);
-            }
-
-            allSchedules = hydrateScheduleFlags(combined);
+        function applySchedulesToUI(list) {
+            allSchedules = hydrateScheduleFlags(list);
             renderHighlightBanners();
             renderCalendar();
             renderSelectedDateEvents();
+        }
+
+        function getItemsCutoffDateStr(monthsBack = 6) {
+            const d = new Date(todayZero.getFullYear(), todayZero.getMonth() - monthsBack, todayZero.getDate());
+            return formatDate(d);
+        }
+
+        function buildSchedulesFromRows(eventRows, itemRows) {
+            const combined = [];
+
+            if (eventRows) {
+                eventRows.forEach(ev => {
+                    const cat = (ev.category || 'イベント').trim();
+                    combined.push({
+                        id: ev.id,
+                        source: 'event',
+                        title: ev.title,
+                        category: cat,
+                        release_type: cat === 'ガチャ' ? 'gacha' : 'event',
+                        start_date: ev.start_date,
+                        end_date: ev.end_date || ev.start_date,
+                        color: resolveFixedEventColor(cat, ev.title, ev.color || null)
+                    });
+                });
+            }
+
+            const gachaMap = new Map();
+            (itemRows || []).forEach(row => {
+                const name = (row.gacha_group_name || '').trim();
+                if (!name) return;
+                const start = row.gacha_start_date || '';
+                const end = row.gacha_end_date || '';
+                if (!start && !end) return;
+
+                if (!gachaMap.has(name)) {
+                    gachaMap.set(name, {
+                        start: start || end,
+                        end: end || start,
+                        releaseType: row.release_type || 'gacha'
+                    });
+                } else {
+                    const prev = gachaMap.get(name);
+                    if (start && (!prev.start || start < prev.start)) prev.start = start;
+                    if (end && (!prev.end || end > prev.end)) prev.end = end;
+                }
+            });
+
+            const specialCatColors = getSpecialCategoryColors();
+            const dreamfesBuckets = new Map();
+            gachaMap.forEach((info, name) => {
+                const rawRelType = String(info.releaseType || 'gacha').trim();
+                const relType = normalizeCalReleaseType(rawRelType);
+                if (relType === 'dreamfes') {
+                    const dfPrefixMatch = name.match(/^(DF\d+)/i);
+                    const bucketKey = dfPrefixMatch
+                        ? `df_${dfPrefixMatch[1].toUpperCase()}_${info.start}_${info.end}`
+                        : `df_${info.start}_${info.end}`;
+                    if (!dreamfesBuckets.has(bucketKey)) {
+                        dreamfesBuckets.set(bucketKey, {
+                            start: info.start,
+                            end: info.end,
+                            shops: []
+                        });
+                    }
+                    const b = dreamfesBuckets.get(bucketKey);
+                    if (info.start && (!b.start || info.start < b.start)) b.start = info.start;
+                    if (info.end && (!b.end || info.end > b.end)) b.end = info.end;
+                    b.shops.push(name);
+                    return;
+                }
+                const catLabel = ({ gacha: 'ガチャ', fukubukuro: '福袋', dreamfes: 'ドリフェス', choicebag: 'Choicebag' }[relType] || 'イベント');
+                combined.push({
+                    id: `gacha_${name}`,
+                    source: 'gacha',
+                    title: name,
+                    category: catLabel,
+                    release_type: relType,
+                    start_date: info.start,
+                    end_date: info.end,
+                    color: specialCatColors[relType] || specialCatColors[catLabel] || null
+                });
+            });
+
+            dreamfesBuckets.forEach((b, bucketKey) => {
+                b.shops.sort((a, c) => a.localeCompare(c, 'ja'));
+                combined.push({
+                    id: `dreamfes_${bucketKey}`,
+                    source: 'gacha',
+                    title: b.shops.join(' / '),
+                    category: 'ドリフェス',
+                    release_type: 'dreamfes',
+                    start_date: b.start,
+                    end_date: b.end,
+                    color: specialCatColors['ドリフェス'] || specialCatColors.dreamfes || '#9c7eb8'
+                });
+            });
+
+            // 同じ開催期間のドリフェス（events側の「ドリフェス」枠・ショップ登録枠・items由来のdorifesu枠）が重複して複数バーにならないよう統合
+            const mergedCombined = [];
+            const dfEntries = [];
+            combined.forEach(item => {
+                const isDf = item.category === 'ドリフェス' || item.release_type === 'dreamfes' || (item.category === 'イベント' && (item.title || '').trim() === 'ドリフェス');
+                if (!isDf) {
+                    mergedCombined.push(item);
+                    return;
+                }
+                const s = item.start_date || '';
+                const e = item.end_date || s;
+                const existing = dfEntries.find(x => !(x.end_date < s || x.start_date > e));
+                const newShops = (item.title && item.title.trim() !== 'ドリフェス') ? splitMultiTitles(item.title) : [];
+                if (!existing) {
+                    const normalized = {
+                        ...item,
+                        category: 'ドリフェス',
+                        release_type: 'dreamfes',
+                        title: newShops.length ? newShops.join(' / ') : 'ドリフェス',
+                        _mergedShopSet: new Set(newShops)
+                    };
+                    dfEntries.push(normalized);
+                    mergedCombined.push(normalized);
+                } else {
+                    if (s && (!existing.start_date || s < existing.start_date)) existing.start_date = s;
+                    if (e && (!existing.end_date || e > existing.end_date)) existing.end_date = e;
+                    newShops.forEach(sh => existing._mergedShopSet.add(sh));
+                    if (existing._mergedShopSet.size > 0) {
+                        existing.title = Array.from(existing._mergedShopSet).join(' / ');
+                    }
+                    if (item.source === 'event') {
+                        existing.id = item.id;
+                        existing.source = 'event';
+                        if (item.color) existing.color = item.color;
+                    }
+                }
+            });
+
+            return mergedCombined;
+        }
+
+        async function fetchItemsPaged(filterFn) {
+            const pageSize = 1000;
+            let rows = [];
+            let from = 0;
+            while (true) {
+                let q = supabaseClient
+                    .from('items')
+                    .select('gacha_group_name, gacha_start_date, gacha_end_date, release_type')
+                    .not('gacha_group_name', 'is', null);
+                if (typeof filterFn === 'function') q = filterFn(q);
+                const { data: chunk, error } = await q.range(from, from + pageSize - 1);
+                if (error || !chunk || chunk.length === 0) break;
+                rows = rows.concat(chunk);
+                if (chunk.length < pageSize) break;
+                from += chunk.length;
+            }
+            return rows;
+        }
+
+        async function fetchGachaSchedulesFast() {
+            const { data, error } = await supabaseClient.rpc('get_calendar_gacha_schedules');
+            if (!error && Array.isArray(data)) {
+                return data;
+            }
+            return await fetchItemsPaged(q => q);
+        }
+
+        let backgroundHistoryFetchPromise = null;
+
+        async function loadAllSchedules() {
+            let hasCache = false;
+            try {
+                const cachedRaw = localStorage.getItem(SCHEDULE_CACHE_KEY);
+                if (cachedRaw && allSchedules.length === 0) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (Array.isArray(cached) && cached.length > 0) {
+                        applySchedulesToUI(cached);
+                        hasCache = true;
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                const [eventsRes, gachaRows] = await Promise.all([
+                    supabaseClient
+                        .from('events')
+                        .select('id, title, category, start_date, end_date, created_at, color')
+                        .order('start_date', { ascending: true }),
+                    fetchGachaSchedulesFast()
+                ]);
+
+                let { data: eventRows, error: eventErr } = eventsRes;
+                if (eventErr && String(eventErr.message || '').toLowerCase().includes('color')) {
+                    const fallback = await supabaseClient
+                        .from('events')
+                        .select('id, title, category, start_date, end_date, created_at')
+                        .order('start_date', { ascending: true });
+                    eventRows = fallback.data;
+                    eventErr = fallback.error;
+                }
+                const safeEventRows = (!eventErr && eventRows) ? eventRows : [];
+
+                const runBuild = async () => {
+                    const fullSchedules = buildSchedulesFromRows(safeEventRows, gachaRows || []);
+                    applySchedulesToUI(fullSchedules);
+                    try {
+                        const serializable = fullSchedules.map(({ _mergedShopSet, ...rest }) => rest);
+                        localStorage.setItem(SCHEDULE_CACHE_KEY, JSON.stringify(serializable));
+                    } catch (e) {}
+                };
+
+                if (!hasCache) {
+                    await runBuild();
+                } else {
+                    backgroundHistoryFetchPromise = runBuild();
+                    await backgroundHistoryFetchPromise;
+                }
+            } catch (err) {
+                console.warn('読み込みエラー:', err);
+            }
         }
 
         function getFilteredSchedules() {
@@ -1324,7 +1374,7 @@
         function normalizeTheaterTitleKey(rawTitle) {
             return String(rawTitle || '')
                 .trim()
-                .replace(/[\s\u3000]+/g, ' ')
+                .replace(/[\s　]+/g, ' ')
                 .toLowerCase();
         }
 
