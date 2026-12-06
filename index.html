@@ -250,6 +250,7 @@
                         <span class="title-sub">✦ Pokecolo Twin Schedule ✦</span>
                         <span class="title-main">ポケツイ イベントカレンダー</span>
                     </h1>
+
                 </div>
             </header>
         </div>
@@ -308,6 +309,7 @@
                         <span>📌</span>
                         <span>11月22日(日)の開催一覧</span>
                     </h2>
+                    <button type="button" id="addOnDateBtn" onclick="openAddModalForSelectedDate()" class="hidden text-[10px] bg-pink-50 text-pink-600 border border-pink-200 px-2 py-0.5 rounded-full font-bold hover:bg-pink-100">＋ この日に追加</button>
                 </div>
                 <div id="selectedDateEvents" class="space-y-2"></div>
             </div>
@@ -349,12 +351,33 @@
         </div>
     </div>
 
+    
+    </div>
+
+    
+    </div>
+
+    
+    </div>
+
+    
+    </div>
+
+    
+    </div>
+
+    
+    </div>
+
+    
+    </div>
+
     <script>
         const SUPABASE_URL = "https://neasnxuvjfxeezrniddh.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_UulPkVCIss_YPb-tkj5T6g_ZVuAPMI7";
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const SPECIAL_CATEGORY_COLORS_KEY = 'poketui_special_category_colors';
+                const SPECIAL_CATEGORY_COLORS_KEY = 'poketui_special_category_colors';
         const DEFAULT_SPECIAL_CATEGORY_COLORS = {
             fukubukuro: '#cfa47c',
             choicebag: '#7aa6b8',
@@ -383,7 +406,6 @@
         const DEFAULT_EVENT_SUBTYPE_TABS = [
             { value: '水やりイベント', defaultColor: '#6b9ac4' },
             { value: 'パーティービンゴ', defaultColor: '#b5b85c' },
-            { value: 'ドリフェス', defaultColor: '#9c7eb8' },
             { value: 'ツインズツアー', defaultColor: '#5c6bc0' },
             { value: 'ミラクルスケッチ', defaultColor: '#6aa89e' }
         ];
@@ -665,13 +687,17 @@
             renderCalendar();
             renderSelectedDateEvents();
             loadAllSchedules();
-            trackDailyPageView();
         }
 
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', initApp);
         } else {
             initApp();
+        }
+
+        async function reloadAllData() {
+            await loadAllSchedules();
+            updateSyncStatusBox();
         }
 
         const SCHEDULE_CACHE_KEY = 'poketui_schedule_cache_v1';
@@ -711,6 +737,8 @@
             (itemRows || []).forEach(row => {
                 const name = (row.gacha_group_name || '').trim();
                 if (!name) return;
+                const rawType = String(row.release_type || '').trim().toLowerCase();
+                if (rawType === 'room' || rawType === 'oheya' || name.includes('お部屋品')) return;
                 const start = row.gacha_start_date || '';
                 const end = row.gacha_end_date || '';
                 if (!start && !end) return;
@@ -1284,6 +1312,9 @@
             const label = `${d.getMonth() + 1}月${d.getDate()}日(${WEEKDAYS_JA[d.getDay()]})の開催一覧`;
             headingEl.innerHTML = `<span>📌</span><span>${label}</span>`;
 
+            const addBtn = document.getElementById('addOnDateBtn');
+            if (addBtn) addBtn.classList.add('hidden');
+
             const scoped = getFilteredSchedules();
             const list = scoped.filter(ev => {
                 if (!ev.start_date) return false;
@@ -1333,6 +1364,8 @@
                     statusBadges += `<span class="text-[10px] bg-gradient-to-r from-pink-500 to-amber-500 text-white px-2 py-0.5 rounded-full font-extrabold">NEW</span>`;
                 }
 
+                const editBtn = '';
+
                 const isDreamfes = Boolean(ev._isDreamfes || ev.category === 'ドリフェス');
                 const multiList = (ev.category === 'ツインズメモリー' || isTwinsTheater || isShortReissue || isDreamfes)
                     ? splitMultiTitles(ev.title)
@@ -1357,9 +1390,677 @@
                             </div>
                             ${titleBlockHtml}
                         </div>
+                        ${editBtn}
                     </div>
                 `;
             }).join('');
+        }
+
+        // 管理者認証
+        function getAdminPasscode() {
+            return localStorage.getItem(ADMIN_PASS_STORAGE_KEY) || 'gkbssr953D';
+        }
+
+        function updateAdminHeaderBtn() {
+            const btn = document.getElementById('adminToggleBtn');
+            if (!btn) return;
+            if (isAdminUnlocked) {
+                btn.textContent = '🔓 管理';
+                btn.className = 'text-xs px-3.5 py-2 rounded-full font-bold transition-all ring-2 ring-amber-300';
+            } else {
+                btn.textContent = '🔒 管理';
+                btn.className = 'text-xs px-3.5 py-2 rounded-full font-bold transition-all';
+            }
+            renderSelectedDateEvents();
+        }
+
+        function openAdminGateModal() {
+            if (isAdminUnlocked) {
+                openAdminConsoleModal();
+                return;
+            }
+            document.getElementById('adminPasscodeError').classList.add('hidden');
+            const input = document.getElementById('adminPasscodeInput');
+            input.value = '';
+            document.getElementById('adminGateModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeAdminGateModal() {
+            document.getElementById('adminGateModal').classList.add('hidden');
+        }
+
+        function verifyAdminPasscode() {
+            const entered = (document.getElementById('adminPasscodeInput').value || '').trim();
+            if (entered === getAdminPasscode()) {
+                isAdminUnlocked = true;
+                localStorage.setItem(IGNORE_PV_STORAGE_KEY, '1');
+                updateAdminHeaderBtn();
+                closeAdminGateModal();
+                openAdminConsoleModal();
+            } else {
+                document.getElementById('adminPasscodeError').classList.remove('hidden');
+            }
+        }
+
+        function openAdminConsoleModal() {
+            if (!isAdminUnlocked) { openAdminGateModal(); return; }
+            document.getElementById('adminConsoleModal').classList.remove('hidden');
+            loadAdminAccessStats();
+        }
+
+        function closeAdminConsoleModal() {
+            document.getElementById('adminConsoleModal').classList.add('hidden');
+        }
+
+        function lockAdminSession() {
+            isAdminUnlocked = false;
+            updateAdminHeaderBtn();
+            closeAdminConsoleModal();
+        }
+
+        function changeAdminPasscode() {
+            const nextCode = prompt('新しい管理者パスコードを入力してください:', '');
+            if (nextCode === null) return;
+            const trimmed = nextCode.trim();
+            if (!trimmed) { alert('空のパスコードは設定できません。'); return; }
+            localStorage.setItem(ADMIN_PASS_STORAGE_KEY, trimmed);
+            alert('✅ 管理者パスコードを更新しました。');
+        }
+
+        // イベント登録・編集
+        function getDefaultColorForEvent(category, title) {
+            return resolveFixedEventColor(category, title, '#8d79a6');
+        }
+
+        function getMemoryGachaInputs() {
+            return [1, 2, 3, 4, 5, 6, 7, 8]
+                .map(i => (document.getElementById(`memoryGachaInput${i}`)?.value || '').trim())
+                .filter(Boolean);
+        }
+
+        function setMemoryGachaInputs(rawTitle) {
+            const parts = splitMultiTitles(rawTitle);
+            for (let i = 1; i <= 8; i++) {
+                const el = document.getElementById(`memoryGachaInput${i}`);
+                if (el) el.value = parts[i - 1] || '';
+            }
+        }
+
+        function syncMemoryGachaInputsToTitle() {
+            const titleInp = document.getElementById('eventTitleInput');
+            if (!titleInp) return;
+            titleInp.value = getMemoryGachaInputs().join(' / ');
+        }
+
+        function getDreamfesShopInputs() {
+            return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+                .map(i => (document.getElementById(`dreamfesShopInput${i}`)?.value || '').trim())
+                .filter(Boolean);
+        }
+
+        function setDreamfesShopInputs(rawTitle) {
+            const parts = splitMultiTitles(rawTitle);
+            for (let i = 1; i <= 15; i++) {
+                const el = document.getElementById(`dreamfesShopInput${i}`);
+                if (el) el.value = parts[i - 1] || '';
+            }
+        }
+
+        function syncDreamfesShopInputsToTitle() {
+            const titleInp = document.getElementById('eventTitleInput');
+            if (!titleInp) return;
+            titleInp.value = getDreamfesShopInputs().join(' / ');
+        }
+
+        function renderSingleEventCategoryAndTitleUI(autoColor = false) {
+            const cat = document.getElementById('eventCategoryInput').value || 'イベント';
+            const titleInp = document.getElementById('eventTitleInput');
+            const currentTitle = (titleInp.value || '').trim();
+            const catWrap = document.getElementById('singleEventCategoryTabs');
+            const subWrap = document.getElementById('singleEventSubtypeTabs');
+            const titleLbl = document.getElementById('eventTitleLabel');
+            const memoryWrap = document.getElementById('memoryGachaInputsWrap');
+            const dfWrap = document.getElementById('dreamfesShopInputsWrap');
+
+            if (catWrap) {
+                catWrap.innerHTML = EVENT_CATEGORY_OPTIONS.map(opt => {
+                    const active = opt.value.toLowerCase() === cat.toLowerCase();
+                    const cls = active
+                        ? 'bg-pink-500 text-white border-pink-500 font-bold shadow-2xs'
+                        : 'bg-white text-gray-700 border-gray-300 hover:bg-pink-50';
+                    return `<button type="button" onclick="selectSingleEventCategory('${opt.value}')" class="px-2.5 py-1 rounded-lg border text-[11px] transition-colors ${cls}">${opt.label}</button>`;
+                }).join('');
+            }
+
+            const catOpt = EVENT_CATEGORY_OPTIONS.find(c => c.value.toLowerCase() === cat.toLowerCase()) || EVENT_CATEGORY_OPTIONS[0];
+            if (catOpt.value === 'ツインズメモリー') {
+                if (titleLbl) titleLbl.innerHTML = `2. 復刻ガチャ名（8つまで個別入力） <span class="text-rose-500">*</span>`;
+                if (subWrap) {
+                    subWrap.classList.add('hidden');
+                    subWrap.innerHTML = '';
+                }
+                if (titleInp) titleInp.classList.add('hidden');
+                if (dfWrap) dfWrap.classList.add('hidden');
+                if (memoryWrap) {
+                    memoryWrap.classList.remove('hidden');
+                    setMemoryGachaInputs(titleInp ? titleInp.value : '');
+                }
+            } else if (catOpt.value === 'ドリフェス') {
+                if (titleLbl) titleLbl.innerHTML = `2. ドリフェス ショップ名（最大15店舗・1行1店舗） <span class="text-rose-500">*</span>`;
+                if (subWrap) {
+                    subWrap.classList.add('hidden');
+                    subWrap.innerHTML = '';
+                }
+                if (titleInp) titleInp.classList.add('hidden');
+                if (memoryWrap) memoryWrap.classList.add('hidden');
+                if (dfWrap) {
+                    dfWrap.classList.remove('hidden');
+                    setDreamfesShopInputs(titleInp ? titleInp.value : '');
+                }
+            } else {
+                if (memoryWrap) memoryWrap.classList.add('hidden');
+                if (dfWrap) dfWrap.classList.add('hidden');
+                if (titleInp) titleInp.classList.remove('hidden');
+                if (catOpt.value === 'イベント') {
+                    if (titleLbl) titleLbl.innerHTML = `2. イベント名（タブ選択 or 自由入力） <span class="text-rose-500">*</span>`;
+                    if (subWrap) {
+                        subWrap.classList.remove('hidden');
+                        subWrap.innerHTML = getEventSubtypeTabs().map(sub => {
+                            const active = currentTitle === sub.value;
+                            const cls = active
+                                ? 'bg-purple-500 text-white border-purple-500 font-bold shadow-2xs'
+                                : 'bg-purple-50/70 text-purple-900 border-purple-200 hover:bg-purple-100';
+                            return `<button type="button" onclick="selectSingleEventSubtype('${escapeHtml(sub.value)}')" class="px-2.5 py-1 rounded-full border text-[11px] transition-colors ${cls}">${escapeHtml(sub.value)}</button>`;
+                        }).join('') + `<button type="button" onclick="saveCurrentInputAsCustomPreset()" class="px-2.5 py-1 rounded-full border border-dashed border-pink-400 bg-pink-50/80 text-pink-700 hover:bg-pink-100 text-[11px] font-bold">＋ 入力名を定番固定</button>`;
+                    }
+                } else {
+                    if (titleLbl) titleLbl.innerHTML = `2. タイトル／ガチャ名 <span class="text-rose-500">*</span>`;
+                    if (subWrap) {
+                        subWrap.classList.add('hidden');
+                        subWrap.innerHTML = '';
+                    }
+                }
+            }
+            if (titleInp) titleInp.placeholder = catOpt.placeholder;
+            if (autoColor) {
+                const colorInp = document.getElementById('eventColorInput');
+                if (colorInp) colorInp.value = getDefaultColorForEvent(catOpt.value, titleInp.value.trim());
+            }
+        }
+
+        function selectSingleEventCategory(cat) {
+            document.getElementById('eventCategoryInput').value = cat;
+            renderSingleEventCategoryAndTitleUI(true);
+        }
+
+        function selectSingleEventSubtype(subTitle) {
+            document.getElementById('eventTitleInput').value = subTitle;
+            renderSingleEventCategoryAndTitleUI(true);
+        }
+
+        function saveCurrentInputAsCustomPreset() {
+            const titleInp = document.getElementById('eventTitleInput');
+            const colorInp = document.getElementById('eventColorInput');
+            const name = (titleInp?.value || '').trim();
+            const color = colorInp?.value || '#d982a6';
+            if (!name) {
+                alert('先に下の入力欄へ固定したいイベント名を入力してください。');
+                if (titleInp) titleInp.focus();
+                return;
+            }
+            const exists = getAllFixedColorItems().some(it => it.key === name);
+            if (exists) {
+                alert(`「${name}」はすでに定番イベントに登録されています。`);
+                return;
+            }
+            const list = getCustomEventPresets();
+            list.push({ value: name, defaultColor: color });
+            setCustomEventPresets(list);
+
+            const savedColors = getSpecialCategoryColors();
+            savedColors[name] = color;
+            setSpecialCategoryColors(savedColors);
+
+            renderSingleEventCategoryAndTitleUI(false);
+            alert(`「${name}」を定番タブ＆固定カラーに追加しました！`);
+        }
+
+        function openEventEditorModal(defaultDate = todayStr) {
+            document.getElementById('eventEditorTitle').textContent = '📅 イベントを登録';
+            document.getElementById('editEventId').value = '';
+            document.getElementById('eventCategoryInput').value = 'イベント';
+            document.getElementById('eventTitleInput').value = '水やりイベント';
+            document.getElementById('eventColorInput').value = getDefaultColorForEvent('イベント', '水やりイベント');
+            document.getElementById('eventStartInput').value = defaultDate;
+            document.getElementById('eventEndInput').value = '';
+            document.getElementById('deleteEventBtn').classList.add('hidden');
+            renderSingleEventCategoryAndTitleUI(false);
+            document.getElementById('eventEditorModal').classList.remove('hidden');
+        }
+
+        function openAddModalForSelectedDate() {
+            openEventEditorModal(selectedDateStr);
+        }
+
+        function openEditEventModal(id) {
+            const ev = allSchedules.find(e => e.source === 'event' && e.id === id);
+            if (!ev) return;
+            document.getElementById('eventEditorTitle').textContent = '✏️ イベントを編集';
+            document.getElementById('editEventId').value = ev.id;
+            document.getElementById('eventCategoryInput').value = ev.category || 'イベント';
+            document.getElementById('eventTitleInput').value = ev.title;
+            document.getElementById('eventColorInput').value = ev.color || getDefaultColorForEvent(ev.category, ev.title);
+            document.getElementById('eventStartInput').value = ev.start_date;
+            document.getElementById('eventEndInput').value = ev.end_date || '';
+            document.getElementById('deleteEventBtn').classList.remove('hidden');
+            renderSingleEventCategoryAndTitleUI(false);
+            document.getElementById('eventEditorModal').classList.remove('hidden');
+        }
+
+        function closeEventEditorModal() {
+            document.getElementById('eventEditorModal').classList.add('hidden');
+        }
+
+        async function saveEvent() {
+            const id = document.getElementById('editEventId').value;
+            const category = document.getElementById('eventCategoryInput').value;
+            const title = category === 'ツインズメモリー'
+                ? getMemoryGachaInputs().join(' / ')
+                : category === 'ドリフェス'
+                    ? getDreamfesShopInputs().join(' / ')
+                    : document.getElementById('eventTitleInput').value.trim();
+            const start_date = document.getElementById('eventStartInput').value;
+            const end_date = document.getElementById('eventEndInput').value || start_date;
+
+            if (!title || !start_date) {
+                alert('タイトルと開始日を入力してください。');
+                return;
+            }
+
+            const payload = { title, category, start_date, end_date, color: parseEventColor(document.getElementById('eventColorInput').value) };
+            const { error } = id
+                ? await supabaseClient.from('events').update(payload).eq('id', id)
+                : await supabaseClient.from('events').insert([payload]);
+
+            if (error) {
+                alert('保存に失敗しました:\n' + error.message);
+                return;
+            }
+
+            closeEventEditorModal();
+            await loadAllSchedules();
+        }
+
+        // イベント一括編集（eventsテーブルのイベント＋items由来の福袋・Choicebag・ドリフェス等の色設定に対応）
+        let bulkEventEditDrafts = new Map();
+        let bulkEventEditChecked = new Set();
+        let specialCatColorsDraft = { ...DEFAULT_SPECIAL_CATEGORY_COLORS };
+        let specialCatColorsInitial = { ...DEFAULT_SPECIAL_CATEGORY_COLORS };
+
+        const BASE_FIXED_COLOR_ITEMS = [
+            { key: '水やりイベント', label: '💧 水やりイベント' },
+            { key: 'パーティービンゴ', label: '🎯 パーティービンゴ' },
+            { key: 'ドリフェス', label: '🎵 ドリフェス' },
+            { key: 'ツインズツアー', label: '🧭 ツインズツアー' },
+            { key: 'ミラクルスケッチ', label: '🎨 ミラクルスケッチ' },
+            { key: 'ツインズシアター', label: '🎬 ツインズシアター' },
+            { key: 'ツインズメモリー', label: '📷 ツインズメモリー' },
+            { key: '短期復刻', label: '🔁 短期復刻' },
+            { key: 'fukubukuro', label: '🎁 福袋' },
+            { key: 'choicebag', label: '🛍️ Choicebag' },
+            { key: 'その他イベント', label: '✨ その他イベント' }
+        ];
+
+        function getAllFixedColorItems() {
+            const customs = getCustomEventPresets().map(p => ({
+                key: p.value,
+                label: `🌟 ${p.value}`,
+                isCustom: true,
+                defaultColor: p.defaultColor
+            }));
+            return [...BASE_FIXED_COLOR_ITEMS, ...customs];
+        }
+
+        function renderFixedColorSettingsUI() {
+            const grid = document.getElementById('fixedColorSettingsGrid');
+            if (!grid) return;
+            grid.innerHTML = getAllFixedColorItems().map(item => {
+                const val = specialCatColorsDraft[item.key] || item.defaultColor || DEFAULT_SPECIAL_CATEGORY_COLORS[item.key] || '#8d79a6';
+                const delBtn = item.isCustom
+                    ? `<button type="button" onclick="event.preventDefault(); removeCustomEventPreset('${escapeHtml(item.key)}')" title="定番リストから削除" class="ml-0.5 text-rose-500 hover:text-rose-700 font-extrabold px-1">✕</button>`
+                    : '';
+                return `
+                    <label class="inline-flex items-center gap-1.5 font-bold text-gray-800 bg-white px-2 py-1 rounded-lg border border-purple-200 text-[11px]">
+                        <span>${escapeHtml(item.label)}</span>
+                        <input type="color" value="${escapeHtml(val)}" onchange="previewSpecialCatColor('${escapeHtml(item.key)}', this.value)" class="w-6 h-5 p-0 border rounded bg-white cursor-pointer">
+                        ${delBtn}
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function addCustomEventPreset() {
+            const nameInp = document.getElementById('newCustomPresetName');
+            const colorInp = document.getElementById('newCustomPresetColor');
+            if (!nameInp || !colorInp) return;
+            const name = nameInp.value.trim();
+            const color = colorInp.value || '#d982a6';
+            if (!name) {
+                alert('追加する定番イベント名を入力してください。');
+                return;
+            }
+            const exists = getAllFixedColorItems().some(it => it.key === name);
+            if (exists) {
+                alert('同じ名前の定番イベントがすでに登録されています。');
+                return;
+            }
+            const list = getCustomEventPresets();
+            list.push({ value: name, defaultColor: color });
+            setCustomEventPresets(list);
+
+            specialCatColorsDraft[name] = color;
+            const savedColors = getSpecialCategoryColors();
+            savedColors[name] = color;
+            setSpecialCategoryColors(savedColors);
+            specialCatColorsInitial[name] = color;
+
+            nameInp.value = '';
+            renderFixedColorSettingsUI();
+            renderBulkEventEditTable();
+            alert(`「${name}」を定番イベント＆固定カラーに追加しました！`);
+        }
+
+        function removeCustomEventPreset(name) {
+            if (!confirm(`定番イベント「${name}」をリストから削除しますか？（すでに登録済みのカレンダー予定は消えません）`)) return;
+            const nextList = getCustomEventPresets().filter(p => p.value !== name);
+            setCustomEventPresets(nextList);
+            delete specialCatColorsDraft[name];
+            delete specialCatColorsInitial[name];
+            const savedColors = getSpecialCategoryColors();
+            delete savedColors[name];
+            setSpecialCategoryColors(savedColors);
+            renderFixedColorSettingsUI();
+            renderBulkEventEditTable();
+        }
+
+        function previewSpecialCatColor(typeKey, color) {
+            if (!color) return;
+            specialCatColorsDraft[typeKey] = color;
+            // 現在開いている下書きにも固定色を即時プレビュー反映
+            bulkEventEditDrafts.forEach(d => {
+                const isTarget =
+                    (typeKey === 'fukubukuro' && d.category === '福袋') ||
+                    (typeKey === 'choicebag' && d.category.toLowerCase() === 'choicebag') ||
+                    (d.category === typeKey) ||
+                    (d.category === 'イベント' && d.title.trim() === typeKey);
+                if (isTarget) {
+                    d.color = color;
+                }
+            });
+            renderBulkEventEditTable();
+        }
+
+        function openBulkEventEditModal() {
+            bulkEventEditDrafts = new Map(); bulkEventEditChecked.clear();
+            const monthSet = new Set();
+            const currentViewYM = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
+            monthSet.add(currentViewYM);
+
+            allSchedules.filter(ev => ev.source === 'event').forEach(ev => {
+                const color = resolveFixedEventColor(ev.category, ev.title, ev.color || '#8d79a6');
+                if (ev.start_date && ev.start_date.length >= 7) monthSet.add(ev.start_date.slice(0, 7));
+                if (ev.end_date && ev.end_date.length >= 7) monthSet.add(ev.end_date.slice(0, 7));
+                bulkEventEditDrafts.set(String(ev.id), {
+                    id: ev.id,
+                    title: ev.title || '',
+                    category: ev.category || 'イベント',
+                    start_date: ev.start_date || '',
+                    end_date: ev.end_date || ev.start_date || '',
+                    color,
+                    original: {
+                        title: ev.title || '',
+                        category: ev.category || 'イベント',
+                        start_date: ev.start_date || '',
+                        end_date: ev.end_date || ev.start_date || '',
+                        color: ev.color || color
+                    }
+                });
+            });
+
+            const monthSel = document.getElementById('bulkEventEditMonthFilter');
+            if (monthSel) {
+                const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+                monthSel.innerHTML = sortedMonths.map(ym => {
+                    const [y, m] = ym.split('-');
+                    return `<option value="${ym}" ${ym === currentViewYM ? 'selected' : ''}>📅 ${y}年${Number(m)}月のイベント</option>`;
+                }).join('') + `<option value="SEARCH_ONLY">🔍 検索ワード一致のみ表示</option><option value="ALL">📋 すべての期間を表示（${bulkEventEditDrafts.size}件）</option>`;
+            }
+
+            specialCatColorsInitial = getSpecialCategoryColors();
+            specialCatColorsDraft = { ...specialCatColorsInitial };
+            renderFixedColorSettingsUI();
+            document.getElementById('bulkEventEditSearch').value = '';
+            document.getElementById('bulkEventEditBatchColor').value = '#ec4899';
+            renderBulkEventEditTable();
+            document.getElementById('bulkEventEditModal').classList.remove('hidden');
+        }
+        function closeBulkEventEditModal() { document.getElementById('bulkEventEditModal').classList.add('hidden'); }
+        function bulkEventEditIsChanged(d) {
+            const o = d.original;
+            return d.title.trim() !== o.title.trim() || d.category !== o.category || d.start_date !== o.start_date || d.end_date !== o.end_date || d.color !== o.color;
+        }
+        function getChangedSpecialCatCount() {
+            return getAllFixedColorItems().filter(item => specialCatColorsDraft[item.key] !== specialCatColorsInitial[item.key]).length;
+        }
+        function getBulkEventEditFiltered() {
+            const monthVal = document.getElementById('bulkEventEditMonthFilter')?.value || 'ALL';
+            const q = (document.getElementById('bulkEventEditSearch')?.value || '').trim().toLowerCase();
+
+            if (monthVal === 'SEARCH_ONLY' && !q) {
+                return [];
+            }
+
+            return Array.from(bulkEventEditDrafts.values()).filter(d => {
+                if (monthVal !== 'ALL' && monthVal !== 'SEARCH_ONLY') {
+                    const sYM = (d.start_date || '').slice(0, 7);
+                    const eYM = (d.end_date || d.start_date || '').slice(0, 7);
+                    const inMonth = (sYM && eYM) ? (sYM <= monthVal && eYM >= monthVal) : (sYM === monthVal);
+                    if (!inMonth) return false;
+                }
+                if (!q) return true;
+                return d.title.toLowerCase().includes(q) || d.category.toLowerCase().includes(q);
+            });
+        }
+
+        function selectBulkEventCategoryTab(id, catValue) {
+            const d = bulkEventEditDrafts.get(String(id));
+            if (!d) return;
+            d.category = catValue;
+            if (catValue === 'イベント' && !d.title.trim()) {
+                d.title = getEventSubtypeTabs()[0].value;
+            }
+            d.color = resolveFixedEventColor(d.category, d.title, d.color);
+            renderBulkEventEditTable();
+        }
+
+        function selectBulkEventSubtypeTab(id, subValue) {
+            const d = bulkEventEditDrafts.get(String(id));
+            if (!d) return;
+            d.title = subValue;
+            d.color = resolveFixedEventColor(d.category, d.title, d.color);
+            renderBulkEventEditTable();
+        }
+
+        function renderBulkEventEditTable() {
+            const tbody=document.getElementById('bulkEventEditTableBody'); const rows=getBulkEventEditFiltered();
+            const monthVal = document.getElementById('bulkEventEditMonthFilter')?.value || 'ALL';
+            if(!rows.length){
+                const emptyMsg = monthVal === 'SEARCH_ONLY'
+                    ? '上の検索ボックスにイベント名を入力すると該当データだけ表示されます'
+                    : '条件に一致するイベントがありません';
+                tbody.innerHTML=`<tr><td colspan="6" class="p-6 text-center text-gray-400">${emptyMsg}</td></tr>`;
+                updateBulkEventEditCounts();
+                return;
+            }
+            tbody.innerHTML=rows.map(d=>{
+                const id=String(d.id);
+                const safeId=escapeHtml(id);
+                const changed=bulkEventEditIsChanged(d);
+                const checked=bulkEventEditChecked.has(id);
+                const bg=changed?'bg-amber-50':'bg-white';
+                const activeCat = EVENT_CATEGORY_OPTIONS.find(c => c.value.toLowerCase() === String(d.category || '').toLowerCase()) || EVENT_CATEGORY_OPTIONS[0];
+
+                const catTabsHtml = EVENT_CATEGORY_OPTIONS.map(opt => {
+                    const isAct = opt.value.toLowerCase() === String(d.category || '').toLowerCase();
+                    const btnCls = isAct
+                        ? 'bg-pink-500 text-white border-pink-500 font-bold shadow-2xs'
+                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-pink-50';
+                    return `<button type="button" onclick="selectBulkEventCategoryTab('${safeId}','${opt.value}')" class="px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${btnCls}">${opt.value}</button>`;
+                }).join('');
+
+                let titleCellHtml = '';
+                if (activeCat.value === 'イベント') {
+                    const subTabsHtml = getEventSubtypeTabs().map(sub => {
+                        const isSubAct = d.title.trim() === sub.value;
+                        const subCls = isSubAct
+                            ? 'bg-purple-500 text-white border-purple-500 font-bold shadow-2xs'
+                            : 'bg-purple-50/70 text-purple-900 border-purple-200 hover:bg-purple-100';
+                        return `<button type="button" onclick="selectBulkEventSubtypeTab('${safeId}','${sub.value}')" class="px-1.5 py-0.5 rounded-full border text-[10px] leading-tight transition-colors ${subCls}">${sub.value}</button>`;
+                    }).join('');
+                    titleCellHtml = `
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap gap-1">${subTabsHtml}</div>
+                            <input type="text" value="${escapeHtml(d.title)}" placeholder="その他のイベント名も入力可" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-1 border rounded bg-white text-[11px]">
+                        </div>
+                    `;
+                } else if (activeCat.value === 'ツインズメモリー') {
+                    const parts = splitMultiTitles(d.title);
+                    titleCellHtml = `
+                        <div class="grid grid-cols-2 gap-1">
+                            ${[0, 1, 2, 3, 4, 5, 6, 7].map(idx => `<input type="text" data-mem-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="復刻ガチャ${idx + 1}" onchange="updateBulkMemoryGachaField('${safeId}', this)" class="w-full p-1 border border-purple-200 rounded bg-white text-[11px]">`).join('')}
+                        </div>
+                    `;
+                } else if (activeCat.value === 'ドリフェス') {
+                    const parts = splitMultiTitles(d.title);
+                    titleCellHtml = `
+                        <div class="grid grid-cols-2 gap-1">
+                            ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(idx => `<input type="text" data-df-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="ショップ${idx + 1}${idx===0?'（DF17_...）':''}" onchange="updateBulkDreamfesShopField('${safeId}', this)" class="w-full p-1 border border-purple-200 rounded bg-white text-[11px]">`).join('')}
+                        </div>
+                    `;
+                } else {
+                    titleCellHtml = `<input type="text" value="${escapeHtml(d.title)}" placeholder="${escapeHtml(activeCat.placeholder)}" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-1.5 border rounded bg-white">`;
+                }
+
+                return `<tr data-event-edit-id="${safeId}" class="${bg}">
+                    <td class="p-1.5 text-center align-top pt-2.5"><input type="checkbox" ${checked?'checked':''} onchange="toggleBulkEventEditRow('${safeId}',this.checked)"></td>
+                    <td class="p-1.5 align-top"><div class="flex flex-wrap gap-1">${catTabsHtml}</div></td>
+                    <td class="p-1.5 align-top">${titleCellHtml}</td>
+                    <td class="p-1.5 align-top"><input type="date" value="${escapeHtml(d.start_date)}" onchange="updateBulkEventEditField('${safeId}','start_date',this.value)" class="w-full p-1 border rounded bg-white"></td>
+                    <td class="p-1.5 align-top"><input type="date" value="${escapeHtml(d.end_date)}" onchange="updateBulkEventEditField('${safeId}','end_date',this.value)" class="w-full p-1 border rounded bg-white"></td>
+                    <td class="p-1.5 align-top"><div class="flex items-center gap-1"><input type="color" value="${escapeHtml(d.color)}" onchange="updateBulkEventEditField('${safeId}','color',this.value)" class="w-8 h-7 p-0.5 border rounded"><span class="text-[9px] text-gray-500">${escapeHtml(d.color)}</span></div></td>
+                </tr>`;
+            }).join('');
+            const checkAll=document.getElementById('bulkEventEditCheckAll'); if(checkAll)checkAll.checked=rows.length>0&&rows.every(r=>bulkEventEditChecked.has(String(r.id)));
+            updateBulkEventEditCounts();
+        }
+        function updateBulkMemoryGachaField(id, inputEl) {
+            const tr = inputEl.closest('tr');
+            if (!tr) return;
+            const vals = Array.from(tr.querySelectorAll('input[data-mem-idx]'))
+                .map(el => (el.value || '').trim())
+                .filter(Boolean);
+            updateBulkEventEditField(id, 'title', vals.join(' / '));
+        }
+
+        function updateBulkDreamfesShopField(id, inputEl) {
+            const tr = inputEl.closest('tr');
+            if (!tr) return;
+            const vals = Array.from(tr.querySelectorAll('input[data-df-idx]'))
+                .map(el => (el.value || '').trim())
+                .filter(Boolean);
+            updateBulkEventEditField(id, 'title', vals.join(' / '));
+        }
+
+        function updateBulkEventEditField(id,field,value) {
+            const d=bulkEventEditDrafts.get(String(id));
+            if(!d)return;
+            d[field]=value;
+            if (field === 'title' || field === 'category') {
+                d.color = resolveFixedEventColor(d.category, d.title, d.color);
+            }
+            renderBulkEventEditTable();
+        }
+        function toggleBulkEventEditRow(id,checked) { if(checked)bulkEventEditChecked.add(String(id));else bulkEventEditChecked.delete(String(id)); updateBulkEventEditCounts(); }
+        function toggleBulkEventEditAll(checked) { getBulkEventEditFiltered().forEach(d=>checked?bulkEventEditChecked.add(String(d.id)):bulkEventEditChecked.delete(String(d.id))); renderBulkEventEditTable(); }
+        function updateBulkEventEditCounts() { const visible=getBulkEventEditFiltered(); const selected=bulkEventEditChecked.size; const changedCount=Array.from(bulkEventEditDrafts.values()).filter(bulkEventEditIsChanged).length + getChangedSpecialCatCount(); const a=document.getElementById('bulkEventEditSelectedCount');const b=document.getElementById('bulkEventEditChangedCount');const c=document.getElementById('bulkEventEditSaveBtn'); if(a)a.textContent=`${selected}件選択中`;if(b)b.textContent=`変更：${changedCount}件`;if(c)c.disabled=changedCount===0;const all=document.getElementById('bulkEventEditCheckAll');if(all)all.checked=visible.length>0&&visible.every(d=>bulkEventEditChecked.has(String(d.id))); }
+        function applyBulkEventEditColor() { if(!bulkEventEditChecked.size){alert('色を変更するイベントにチェックしてください。');return;}const color=document.getElementById('bulkEventEditBatchColor').value;bulkEventEditChecked.forEach(id=>{const d=bulkEventEditDrafts.get(id);if(d)d.color=color;});renderBulkEventEditTable(); }
+        async function saveBulkEventEdits() {
+            const changed=Array.from(bulkEventEditDrafts.values()).filter(bulkEventEditIsChanged);
+            const specialChangedCnt=getChangedSpecialCatCount();
+            if(!changed.length && !specialChangedCnt)return;
+            const totalChanges = changed.length + specialChangedCnt;
+            if(!confirm(`${totalChanges}件の変更を保存しますか？`))return;
+            const btn=document.getElementById('bulkEventEditSaveBtn');btn.disabled=true;btn.textContent='保存中…';
+            for(const d of changed){
+                const finalTitle = d.title.trim();
+                if (!finalTitle) {
+                    alert('タイトルが空欄の行があります。');
+                    btn.disabled = false;
+                    btn.textContent = '変更を一括保存';
+                    return;
+                }
+                const payload={title:finalTitle,category:d.category,start_date:d.start_date,end_date:d.end_date||d.start_date,color:d.color};
+                const {error}=await supabaseClient.from('events').update(payload).eq('id',d.id);
+                if(error){alert(`保存に失敗しました（${d.title}）:\n${error.message}\n\n色の保存にはeventsテーブルのcolor列が必要です。`);btn.disabled=false;btn.textContent='変更を一括保存';return;}
+            }
+            if (specialChangedCnt) {
+                setSpecialCategoryColors(specialCatColorsDraft);
+                const updatedPresets = getCustomEventPresets().map(p => ({
+                    ...p,
+                    defaultColor: specialCatColorsDraft[p.value] || p.defaultColor
+                }));
+                setCustomEventPresets(updatedPresets);
+            }
+            closeBulkEventEditModal();await loadAllSchedules();alert(`${totalChanges}件の変更を更新しました。`);
+        }
+
+        function parseEventColor(value) { const v=(value||'').trim(); const colors={'紫':'#a855f7','ピンク':'#ec4899','オレンジ':'#f59e0b','青緑':'#14b8a6','青':'#3b82f6','緑':'#22c55e','赤':'#ef4444','グレー':'#64748b'}; return colors[v] || (/^#[0-9a-fA-F]{6}$/.test(v) ? v : '#a855f7'); }
+        function openBulkEventImportModal(){document.getElementById('bulkEventText').value='';document.getElementById('bulkEventImportModal').classList.remove('hidden');}
+        function closeBulkEventImportModal(){document.getElementById('bulkEventImportModal').classList.add('hidden');}
+        function parseCsvLine(line){const cells=[];let cell='',quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(quoted&&line[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(ch===','&&!quoted){cells.push(cell.trim());cell='';}else cell+=ch;}cells.push(cell.trim());return cells;}
+        async function importEventsFromPaste(){
+            const raw=document.getElementById('bulkEventText').value.trim();
+            if(!raw){alert('貼り付けデータがありません。');return;}
+            const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+            const rows=lines.slice(1).map(parseCsvLine);
+            const payloads=[];
+            for(const row of rows){
+                const [rawCat,rawTitle,start_date,end_date,color]=row;
+                const category=(rawCat||'イベント').trim();
+                const title=(rawTitle||'').trim();
+                if(!title||!start_date)continue;
+                const resolvedColor=(color&&color.trim())?parseEventColor(color):getDefaultColorForEvent(category,title);
+                payloads.push({title,category,start_date,end_date:end_date||start_date,color:resolvedColor});
+            }
+            if(!payloads.length){alert('登録できる行がありません。');return;}
+            if(!confirm(`${payloads.length}件のイベントを一括登録しますか？`))return;
+            const {error}=await supabaseClient.from('events').insert(payloads);
+            if(error){alert('一括登録に失敗しました:\n'+error.message);return;}
+            closeBulkEventImportModal();await loadAllSchedules();alert(`${payloads.length}件登録しました。`);
+        }
+
+        async function deleteCurrentEvent() {
+            const id = document.getElementById('editEventId').value;
+            if (!id || !confirm('このイベントを削除しますか？')) return;
+
+            const { error } = await supabaseClient.from('events').delete().eq('id', id);
+            if (error) {
+                alert('削除エラー: ' + error.message);
+                return;
+            }
+            closeEventEditorModal();
+            await loadAllSchedules();
         }
 
         // 開催履歴（ガチャ以外すべて：カテゴリごとに1グループ）
@@ -1544,22 +2245,185 @@
             }).join('');
         }
 
+        // 保存モーダル
+        function updateSyncStatusBox() {
+            const box = document.getElementById('syncStatusBox');
+            if (!box) return;
+            const gachaCnt = allSchedules.filter(e => e._isPureGacha).length;
+            const eventCnt = allSchedules.filter(e => !e._isPureGacha).length;
+            const lastDayCnt = allSchedules.filter(e => e._isLastDay).length;
+            box.textContent = `登録中：ガチャ ${gachaCnt}件 / イベント ${eventCnt}件（本日最終日: ${lastDayCnt}件）`;
+        }
+
         function normalizeCalReleaseType(val) {
             const raw = String(val || '').trim();
             if (!raw) return 'gacha';
             const low = raw.toLowerCase();
+            if (low === 'room' || low === 'oheya' || raw === 'お部屋品') return 'room';
             if (low === 'gacha' || low === 'hapigacha' || raw === 'ガチャ' || raw === 'ハピガチャ') return 'gacha';
             if (low === 'fukubukuro' || raw === '福袋') return 'fukubukuro';
-            if (low === 'dreamfes' || low === 'dorifesu' || raw === 'ドリフェス') return 'dreamfes';
+            if (low === 'dreamfes' || low === 'dorifesu' || low === 'dorifes' || raw === 'ドリフェス') return 'dreamfes';
             if (low === 'choicebag' || raw === 'チョイスバッグ') return 'choicebag';
             return low;
         }
 
+        let gachaTypeFixGroups = [];
+
+        async function openGachaTypeFixModal() {
+            closeSaveModal();
+            document.getElementById('gachaTypeFixModal').classList.remove('hidden');
+            await loadGachaTypeFixGroups();
+        }
+
+        function closeGachaTypeFixModal() {
+            document.getElementById('gachaTypeFixModal').classList.add('hidden');
+        }
+
+        async function loadGachaTypeFixGroups() {
+            const summaryEl = document.getElementById('gachaTypeFixSummary');
+            const listEl = document.getElementById('gachaTypeFixList');
+            const allBtn = document.getElementById('gachaTypeFixAllBtn');
+            summaryEl.textContent = 'データを読み込み中...';
+            listEl.innerHTML = '';
+            allBtn.disabled = true;
+
+            const pageSize = 1000;
+            let from = 0;
+            let rows = [];
+            while (true) {
+                const { data, error } = await supabaseClient
+                    .from('items')
+                    .select('id, gacha_group_name, release_type, gacha_start_date, gacha_end_date')
+                    .not('gacha_group_name', 'is', null)
+                    .range(from, from + pageSize - 1);
+                if (error || !data) break;
+                rows = rows.concat(data);
+                if (data.length < pageSize) break;
+                from += data.length;
+            }
+
+            const map = new Map();
+            rows.forEach(r => {
+                const name = (r.gacha_group_name || '').trim();
+                if (!name) return;
+                const rawRel = (r.release_type || '').trim();
+                if (rawRel.toLowerCase() === 'room' || rawRel.toLowerCase() === 'oheya' || name.includes('お部屋品')) return;
+                const normRel = normalizeCalReleaseType(rawRel);
+                if (!map.has(name)) {
+                    map.set(name, {
+                        name,
+                        rawTypes: new Set(),
+                        normRel,
+                        needsFix: false,
+                        count: 0,
+                        start: r.gacha_start_date || '',
+                        end: r.gacha_end_date || ''
+                    });
+                }
+                const g = map.get(name);
+                g.count++;
+                g.rawTypes.add(rawRel || '(空欄)');
+                if (rawRel !== normRel) {
+                    g.needsFix = true;
+                }
+            });
+
+            gachaTypeFixGroups = Array.from(map.values()).sort((a, b) => {
+                if (a.needsFix !== b.needsFix) return a.needsFix ? -1 : 1;
+                return (b.start || '').localeCompare(a.start || '') || a.name.localeCompare(b.name, 'ja');
+            });
+
+            const fixTargetCount = gachaTypeFixGroups.filter(g => g.needsFix).length;
+            summaryEl.textContent = fixTargetCount > 0
+                ? `⚠️ 表記ゆれ（Hapigacha等）：${fixTargetCount}件のガチャ`
+                : `✅ 表記ゆれはありません（全${gachaTypeFixGroups.length}件正常）`;
+            allBtn.disabled = fixTargetCount === 0;
+
+            if (!gachaTypeFixGroups.length) {
+                listEl.innerHTML = '<div class="text-center py-6 text-gray-400">ガチャデータが見つかりません</div>';
+                return;
+            }
+
+            listEl.innerHTML = gachaTypeFixGroups.map(g => {
+                const rawLabel = Array.from(g.rawTypes).join(', ');
+                const badge = g.needsFix
+                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-bold">現在: ${escapeHtml(rawLabel)}</span>`
+                    : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">${escapeHtml(rawLabel)}</span>`;
+                const actionBtn = g.needsFix
+                    ? `<button type="button" onclick="fixSingleGachaReleaseType('${escapeHtml(g.name)}', '${escapeHtml(g.normRel)}')" class="px-2.5 py-1 rounded-lg bg-pink-500 hover:bg-pink-600 text-white font-bold text-[10px] shrink-0">${escapeHtml(g.normRel)}に直す</button>`
+                    : `<span class="text-[10px] text-gray-400 shrink-0">OK</span>`;
+                return `
+                    <div class="p-2.5 rounded-xl border ${g.needsFix ? 'border-rose-300 bg-rose-50/50' : 'border-gray-200 bg-white'} flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${badge}
+                                <span class="text-[10px] text-gray-400">(${g.count}アイテム)</span>
+                            </div>
+                            <div class="font-bold text-gray-900 truncate">${escapeHtml(g.name)}</div>
+                        </div>
+                        ${actionBtn}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function fixSingleGachaReleaseType(gachaName, targetRel) {
+            const { error } = await supabaseClient
+                .from('items')
+                .update({ release_type: targetRel })
+                .eq('gacha_group_name', gachaName);
+            if (error) {
+                alert('更新に失敗しました:\n' + error.message);
+                return;
+            }
+            await loadGachaTypeFixGroups();
+            await loadAllSchedules();
+        }
+
+        async function fixAllGachaReleaseTypesInCal() {
+            const targets = gachaTypeFixGroups.filter(g => g.needsFix);
+            if (!targets.length) return;
+            if (!confirm(`${targets.length}件のガチャの開催タイプ表記を正しい値（gacha等）へ一括修正しますか？`)) return;
+            for (const g of targets) {
+                const { error } = await supabaseClient
+                    .from('items')
+                    .update({ release_type: g.normRel })
+                    .eq('gacha_group_name', g.name);
+                if (error) {
+                    alert(`「${g.name}」の更新に失敗しました:\n` + error.message);
+                    return;
+                }
+            }
+            await loadGachaTypeFixGroups();
+            await loadAllSchedules();
+            alert(`✅ ${targets.length}件の開催タイプ表記を修正しました！`);
+        }
+
+        function openSaveModal() {
+            updateSyncStatusBox();
+            document.getElementById('saveModal').classList.remove('hidden');
+        }
+
+        function closeSaveModal() {
+            document.getElementById('saveModal').classList.add('hidden');
+        }
+
         // 日別アクセス計測（Supabase: page_views テーブル）
         const ACCESS_LOG_STORAGE_KEY = 'poketui_cal_last_pv_date';
+        const IGNORE_PV_STORAGE_KEY = 'poketui_cal_ignore_pv';
+
+        function isAdminDeviceForPv() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('admin') === '1') {
+                localStorage.setItem(IGNORE_PV_STORAGE_KEY, '1');
+                return true;
+            }
+            return localStorage.getItem(IGNORE_PV_STORAGE_KEY) === '1' || isAdminUnlocked;
+        }
 
         async function trackDailyPageView() {
             try {
+                if (isAdminDeviceForPv()) return;
                 if (localStorage.getItem(ACCESS_LOG_STORAGE_KEY) === todayStr) return;
                 const { error } = await supabaseClient
                     .from('page_views')
@@ -1572,6 +2436,105 @@
             }
         }
 
+        async function loadAdminAccessStats() {
+            const box = document.getElementById('adminAccessStatsContent');
+            if (!box) return;
+            box.textContent = '集計中...';
+
+            try {
+                const start7 = new Date(todayZero.getFullYear(), todayZero.getMonth(), todayZero.getDate() - 6);
+                const start7Str = formatDate(start7);
+                const yesterday = new Date(todayZero.getFullYear(), todayZero.getMonth(), todayZero.getDate() - 1);
+                const yesterdayStr = formatDate(yesterday);
+
+                const { data, count, error } = await supabaseClient
+                    .from('page_views')
+                    .select('view_date', { count: 'exact' })
+                    .eq('page_name', 'calendar')
+                    .gte('view_date', start7Str);
+
+                if (error) {
+                    box.innerHTML = `<div class="text-[10px] text-rose-700 leading-relaxed">※ Supabaseに <code class="bg-white px-1 rounded">page_views</code> テーブルを作成すると日別閲覧数が表示されます。</div>`;
+                    return;
+                }
+
+                const { count: totalAllCount } = await supabaseClient
+                    .from('page_views')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('page_name', 'calendar');
+
+                const dailyMap = new Map();
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date(todayZero.getFullYear(), todayZero.getMonth(), todayZero.getDate() - i);
+                    dailyMap.set(formatDate(d), 0);
+                }
+                (data || []).forEach(row => {
+                    if (dailyMap.has(row.view_date)) {
+                        dailyMap.set(row.view_date, dailyMap.get(row.view_date) + 1);
+                    }
+                });
+
+                const todayCnt = dailyMap.get(todayStr) || 0;
+                const yestCnt = dailyMap.get(yesterdayStr) || 0;
+                const weekCnt = count || (data ? data.length : 0);
+                const totalCnt = totalAllCount ?? weekCnt;
+
+                const barsHtml = Array.from(dailyMap.entries()).map(([dStr, cnt]) => {
+                    const md = formatShortMD(dStr);
+                    const isToday = dStr === todayStr;
+                    return `<div class="flex flex-col items-center bg-white/90 border ${isToday ? 'border-pink-300' : 'border-sky-100'} rounded-lg px-1 py-1 flex-1 min-w-0">
+                        <span class="text-[9px] text-gray-500">${md}</span>
+                        <span class="text-xs font-extrabold ${isToday ? 'text-pink-600' : 'text-gray-800'}">${cnt}</span>
+                    </div>`;
+                }).join('');
+
+                box.innerHTML = `
+                    <div class="grid grid-cols-4 gap-1.5 text-center">
+                        <div class="bg-white rounded-lg p-1.5 border border-pink-200">
+                            <div class="text-[9px] text-gray-500">今日</div>
+                            <div class="text-sm font-extrabold text-pink-600">${todayCnt}</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-1.5 border border-sky-100">
+                            <div class="text-[9px] text-gray-500">昨日</div>
+                            <div class="text-sm font-extrabold text-gray-800">${yestCnt}</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-1.5 border border-sky-100">
+                            <div class="text-[9px] text-gray-500">7日間</div>
+                            <div class="text-sm font-extrabold text-sky-700">${weekCnt}</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-1.5 border border-sky-100">
+                            <div class="text-[9px] text-gray-500">累計</div>
+                            <div class="text-sm font-extrabold text-purple-700">${totalCnt}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 pt-1">${barsHtml}</div>
+                `;
+            } catch (e) {
+                box.textContent = '集計の読み込みに失敗しました';
+            }
+        }
+
+        function copyScheduleSummary() {
+            const active = allSchedules.filter(e => (e._isActive && !e._isPureGacha) || e._isLastDay);
+            if (active.length === 0) {
+                alert('現在開催中の予定はありません。');
+                return;
+            }
+            const lines = active.map(e => {
+                const copyCatLabel = e.category;
+                const reissueSuffix = e._isShortReissue
+                    ? (e._reissueStatus === 'reissued' ? ' [復刻済]' : e._reissueStatus === 'reissuing' ? ' [復刻中]' : '')
+                    : '';
+                const tag = e._isLastDay ? '【最終日】' : e._isNew ? '【NEW】' : `【${copyCatLabel}】`;
+                return `${tag} ${e.title}${reissueSuffix}（${e.start_date}〜${e.end_date}）`;
+            });
+            const text = lines.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => alert('✅ コピーしました！')).catch(() => prompt('コピーしてください:', text));
+            } else {
+                prompt('コピーしてください:', text);
+            }
+        }
     </script>
 </body>
 </html>
