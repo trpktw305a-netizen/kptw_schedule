@@ -354,27 +354,6 @@
         </div>
     </div>
 
-    
-    </div>
-
-    
-    </div>
-
-    
-    </div>
-
-    
-    </div>
-
-    
-    </div>
-
-    
-    </div>
-
-    
-    </div>
-
     <!-- 管理者認証モーダル -->
     <div id="adminGateModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-4 z-50" onclick="if(event.target===this) closeAdminGateModal()">
         <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-2xl text-xs">
@@ -421,7 +400,7 @@
             </div>
             <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-2.5 space-y-1 text-[11px] text-purple-950">
                 <div class="font-bold">形式：<code class="bg-white px-1 rounded">Category,title,start_date,end_date,items</code></div>
-                <div class="text-[10px] text-purple-800">・<code class="bg-white px-1 rounded">ピックアップガチャ</code> の場合、<code class="bg-white px-1 rounded">items</code> 列に「/」または改行区切りで対象アイテム名を入れると、カレンダーにはタイトルのみ表示され、図鑑側で期間終了後に自動「復刻済」になります。</div>
+                <div class="text-[10px] text-purple-800">・<code class="bg-white px-1 rounded">ピックアップガチャ</code> または <code class="bg-white px-1 rounded">再販</code> の場合、<code class="bg-white px-1 rounded">items</code> 列に「/」または改行区切りで対象アイテム名を入れると、自動的に <code class="bg-white px-1 rounded">タイトル||ITEMS||アイテム1 / アイテム2</code> 形式で保存されます（<code class="bg-white px-1 rounded">再販</code> は図鑑の履歴に紐づき、カレンダーバーには表示されません）。</div>
             </div>
             <div class="flex items-center gap-2">
                 <label class="px-3 py-1.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-700 font-bold cursor-pointer hover:bg-pink-100">
@@ -455,6 +434,15 @@
                 <div id="eventTitleLabel" class="font-bold text-gray-700">2. イベント名</div>
                 <div id="singleEventSubtypeTabs" class="flex flex-wrap gap-1"></div>
                 <input type="text" id="eventTitleInput" class="w-full p-2 border border-purple-200 rounded-xl bg-white">
+                <div id="pickupItemsInputsWrap" class="hidden space-y-1.5 bg-purple-50/60 p-2 rounded-xl border border-purple-200">
+                    <div class="text-[10px] font-bold text-purple-900">対象アイテム（/ または改行区切りで入力）</div>
+                    <textarea id="pickupItemsTextarea" rows="3" oninput="syncPickupInputsToTitle()" placeholder="大きなミルキーロップぬい / 妖精姫の髪飾り" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-xs"></textarea>
+                    <div class="space-y-1 pt-1 border-t border-purple-200/70">
+                        <div class="text-[10px] font-bold text-purple-800">🔍 既存アイテム候補から検索して追加</div>
+                        <input type="text" id="pickupItemCandidateSearch" oninput="searchPickupItemCandidates(this.value)" placeholder="アイテム名の一部を入力（2文字以上）..." class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-[11px]">
+                        <div id="pickupItemCandidateResults" class="hidden max-h-28 overflow-y-auto space-y-1 bg-white border border-purple-200 rounded-lg p-1 text-[11px]"></div>
+                    </div>
+                </div>
                 <div id="memoryGachaInputsWrap" class="hidden grid grid-cols-2 gap-1">
                     <input type="text" id="memoryGachaInput1" oninput="syncMemoryGachaInputsToTitle()" placeholder="ガチャ1" class="p-1.5 border rounded-lg bg-white">
                     <input type="text" id="memoryGachaInput2" oninput="syncMemoryGachaInputsToTitle()" placeholder="ガチャ2" class="p-1.5 border rounded-lg bg-white">
@@ -466,7 +454,21 @@
                     <input type="text" id="memoryGachaInput8" oninput="syncMemoryGachaInputsToTitle()" placeholder="ガチャ8" class="p-1.5 border rounded-lg bg-white">
                 </div>
                 <div id="dreamfesShopInputsWrap" class="hidden grid grid-cols-2 gap-1">
-                    ${Array.from({length:15},(_,i)=>`<input type="text" id="dreamfesShopInput${i+1}" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ${i+1}" class="p-1.5 border rounded-lg bg-white">`).join('')}
+                    <input type="text" id="dreamfesShopInput1" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ1" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput2" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ2" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput3" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ3" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput4" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ4" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput5" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ5" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput6" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ6" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput7" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ7" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput8" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ8" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput9" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ9" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput10" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ10" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput11" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ11" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput12" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ12" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput13" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ13" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput14" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ14" class="p-1.5 border rounded-lg bg-white">
+                    <input type="text" id="dreamfesShopInput15" oninput="syncDreamfesShopInputsToTitle()" placeholder="ショップ15" class="p-1.5 border rounded-lg bg-white">
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -492,41 +494,42 @@
     </div>
 
     <!-- 一括編集モーダル -->
-    <div id="bulkEventEditModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-3 z-50" onclick="if(event.target===this) closeBulkEventEditModal()">
-        <div class="bg-white w-full max-w-2xl rounded-2xl p-4 space-y-2.5 shadow-2xl max-h-[90vh] flex flex-col text-xs">
-            <div class="flex justify-between items-center border-b pb-2">
+    <div id="bulkEventEditModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center p-2 sm:p-4 z-50" onclick="if(event.target===this) closeBulkEventEditModal()">
+        <div class="bg-white w-full max-w-2xl rounded-2xl p-3 sm:p-4 space-y-2 shadow-2xl h-[92vh] max-h-[92vh] flex flex-col text-xs">
+            <div class="flex justify-between items-center border-b pb-1.5 shrink-0">
                 <h2 class="text-sm font-bold text-gray-900">✏️ イベント一括編集・固定カラー設定</h2>
-                <button type="button" onclick="closeBulkEventEditModal()" class="text-gray-400 hover:text-gray-600 text-lg">✕</button>
+                <button type="button" onclick="closeBulkEventEditModal()" class="text-gray-400 hover:text-gray-600 text-lg leading-none px-1">✕</button>
             </div>
-            <div id="fixedColorSettingsGrid" class="flex flex-wrap gap-1.5 bg-purple-50/70 p-2 rounded-xl border border-purple-100"></div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <details class="bg-purple-50/70 rounded-xl border border-purple-100 shrink-0 group">
+                <summary class="px-2.5 py-1.5 font-bold text-purple-900 cursor-pointer flex items-center justify-between select-none list-none">
+                    <span>🎨 固定カラー設定（タップで開閉）</span>
+                    <span class="text-[10px] text-purple-600 group-open:rotate-180 transition-transform">▼</span>
+                </summary>
+                <div id="fixedColorSettingsGrid" class="flex flex-wrap gap-1.5 p-2 pt-1 max-h-36 overflow-y-auto border-t border-purple-100/80"></div>
+            </details>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <select id="bulkEventEditMonthFilter" onchange="renderBulkEventEditTable()" class="p-1.5 border rounded-lg bg-white text-[11px] font-bold"></select>
-                <input type="text" id="bulkEventEditSearch" oninput="renderBulkEventEditTable()" placeholder="タイトル検索..." class="flex-1 min-w-[120px] p-1.5 border rounded-lg bg-white text-[11px]">
-                <input type="color" id="bulkEventEditBatchColor" value="#ec4899" class="w-7 h-7 p-0.5 border rounded bg-white">
-                <button type="button" onclick="applyBulkEventEditColor()" class="px-2 py-1.5 rounded-lg bg-pink-100 text-pink-800 font-bold text-[10px]">選択行に色適用</button>
+                <input type="text" id="bulkEventEditSearch" oninput="renderBulkEventEditTable()" placeholder="タイトル検索..." class="flex-1 min-w-[110px] p-1.5 border rounded-lg bg-white text-[11px]">
+                <div class="flex items-center gap-1">
+                    <input type="color" id="bulkEventEditBatchColor" value="#ec4899" class="w-7 h-7 p-0.5 border rounded bg-white">
+                    <button type="button" onclick="applyBulkEventEditColor()" class="px-2 py-1.5 rounded-lg bg-pink-100 text-pink-800 font-bold text-[10px] whitespace-nowrap">選択行に色適用</button>
+                </div>
             </div>
-            <div class="flex-1 overflow-auto border rounded-xl">
-                <table class="w-full text-left border-collapse text-[11px]">
-                    <thead class="bg-gray-50 sticky top-0">
-                        <tr>
-                            <th class="p-1.5 text-center"><input type="checkbox" id="bulkEventEditCheckAll" onchange="toggleBulkEventEditAll(this.checked)"></th>
-                            <th class="p-1.5">種別</th>
-                            <th class="p-1.5">タイトル</th>
-                            <th class="p-1.5">開始</th>
-                            <th class="p-1.5">終了</th>
-                            <th class="p-1.5">色</th>
-                        </tr>
-                    </thead>
-                    <tbody id="bulkEventEditTableBody" class="divide-y"></tbody>
-                </table>
+            <div class="flex items-center justify-between px-1 shrink-0 text-[11px] text-gray-600">
+                <label class="inline-flex items-center gap-1.5 font-bold cursor-pointer">
+                    <input type="checkbox" id="bulkEventEditCheckAll" onchange="toggleBulkEventEditAll(this.checked)">
+                    <span>表示中をすべて選択</span>
+                </label>
+                <span class="text-[10px] text-gray-400">カード形式で編集できます</span>
             </div>
-            <div class="flex items-center justify-between pt-1">
-                <div class="flex gap-2 text-[11px] font-bold text-gray-600">
+            <div id="bulkEventEditListContainer" class="flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5"></div>
+            <div class="flex items-center justify-between pt-1.5 border-t shrink-0 gap-2">
+                <div class="flex flex-col sm:flex-row sm:gap-2 text-[10px] sm:text-[11px] font-bold text-gray-600">
                     <span id="bulkEventEditSelectedCount">0件選択中</span>
                     <span id="bulkEventEditChangedCount">変更：0件</span>
                 </div>
-                <div class="flex gap-2">
-                    <button type="button" id="bulkEventEditSaveBtn" onclick="saveBulkEventEdits()" disabled class="px-4 py-2 rounded-xl bg-pink-500 disabled:opacity-40 text-white font-bold">変更を一括保存</button>
+                <div class="flex gap-1.5">
+                    <button type="button" id="bulkEventEditSaveBtn" onclick="saveBulkEventEdits()" disabled class="px-3.5 py-2 rounded-xl bg-pink-500 disabled:opacity-40 text-white font-bold">変更を一括保存</button>
                     <button type="button" onclick="closeBulkEventEditModal()" class="px-3 py-2 rounded-xl bg-gray-100 text-gray-700 font-bold">閉じる</button>
                 </div>
             </div>
@@ -551,6 +554,7 @@
             'ツインズメモリー': '#9b84b8',
             '短期復刻': '#d48c70',
             'ピックアップガチャ': '#b388eb',
+            '再販': '#a78bfa',
             'その他イベント': '#8d79a6'
         };
 
@@ -561,6 +565,7 @@
             { value: 'ツインズメモリー', label: '📷 ツインズメモリー', defaultColor: '#9b84b8', placeholder: '対象ガチャ最大8個（例：ガチャA / ガチャB / ...）' },
             { value: '短期復刻', label: '🔁 短期復刻', defaultColor: '#d48c70', placeholder: '復刻ガチャ名（複数なら / 区切り）' },
             { value: 'ピックアップガチャ', label: '🎁 ピックアップガチャ', defaultColor: '#b388eb', placeholder: 'ピックアップタイトルを入力' },
+            { value: '再販', label: '💫 再販', defaultColor: '#a78bfa', placeholder: 'MIXガチャ名・再販タイトルを入力' },
             { value: '福袋', label: '🎁 福袋', defaultColor: '#cfa47c', placeholder: '福袋タイトルを入力' },
             { value: 'choicebag', label: '🛍️ choicebag', defaultColor: '#7aa6b8', placeholder: 'choicebagタイトルを入力' }
         ];
@@ -647,6 +652,7 @@
         let selectedDateStr = todayStr;
 
         let allSchedules = [];
+        let allRawEventRows = [];
         let latestNewStartDate = '';
 
         const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
@@ -801,13 +807,13 @@
 
         function buildPickupStoredTitle(displayTitle, itemsRaw) {
             const t = String(displayTitle || '').trim();
-            const items = String(itemsRaw || '').trim();
+            const items = splitMultiTitles(itemsRaw).join(' / ');
             return items ? `${t}${PICKUP_ITEMS_SEP}${items}` : t;
         }
 
         function splitMultiTitles(rawTitle) {
             return String(rawTitle || '')
-                .split(/(?:\r?\n|\s+\/\s+|／)+/)
+                .split(/(?:\r?\n|\s*\/\s*|／)+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -828,7 +834,10 @@
                 return 'ツインズメモリー';
             }
             if (cat === 'ピックアップガチャ') {
-                return 'ピックアップガチャ';
+                const { displayTitle } = splitPickupTitleAndItems(title);
+                return displayTitle && displayTitle !== 'ピックアップガチャ'
+                    ? `ピックアップ｜${displayTitle}`
+                    : 'ピックアップガチャ';
             }
             if (cat === '短期復刻') {
                 const items = splitMultiTitles(title);
@@ -841,12 +850,6 @@
                 const prefix = 'ツインズシアター';
                 if (!items.length || title === 'ツインズシアター') return 'ツインズシアター';
                 return items.length > 1 ? `${prefix}｜${items[0]} ほか` : `${prefix}｜${items[0]}`;
-            }
-            if (cat === 'ピックアップガチャ') {
-                const { displayTitle } = splitPickupTitleAndItems(title);
-                return displayTitle && displayTitle !== 'ピックアップガチャ'
-                    ? `ピックアップ｜${displayTitle}`
-                    : 'ピックアップガチャ';
             }
             return title || cat;
         }
@@ -908,11 +911,14 @@
         }
 
         function buildSchedulesFromRows(eventRows, itemRows) {
+            allRawEventRows = Array.isArray(eventRows) ? [...eventRows] : [];
             const combined = [];
 
             if (eventRows) {
                 eventRows.forEach(ev => {
                     const cat = (ev.category || 'イベント').trim();
+                    // 「再販」（一部アイテム再販の図鑑履歴紐づけ用レコード）はカレンダー側には表示しない
+                    if (cat === '再販') return;
                     combined.push({
                         id: ev.id,
                         source: 'event',
@@ -1159,12 +1165,18 @@
                     ? `<span class="shrink-0 text-[9px] bg-pink-500 text-white px-1.5 py-0.5 rounded-full font-extrabold">NEW</span>`
                     : '';
 
+                const bannerTitle = ev._isDreamfes
+                    ? 'ドリフェス'
+                    : ev.category === 'ピックアップガチャ'
+                        ? (splitPickupTitleAndItems(ev.title).displayTitle || ev.category)
+                        : ev.title;
+
                 return `
                     <button type="button" onclick="jumpToSchedule('${ev.start_date}', '${ev.end_date}')" class="ticker-item text-left">
                         ${leftBadge}
                         ${extraNewBadge}
                         <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full border font-bold ${st.pillBg}">${escapeHtml(ev.category)}</span>
-                        <span class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(ev._isDreamfes ? 'ドリフェス' : ev.title)}</span>
+                        <span class="text-xs font-extrabold text-gray-900 truncate">${escapeHtml(bannerTitle)}</span>
                         <span class="shrink-0 text-[10px] font-bold text-gray-500">〜${formatShortMD(ev.end_date)}</span>
                     </button>
                 `;
@@ -1732,6 +1744,9 @@
             }
 
             const catOpt = EVENT_CATEGORY_OPTIONS.find(c => c.value.toLowerCase() === cat.toLowerCase()) || EVENT_CATEGORY_OPTIONS[0];
+            const pickupWrap = document.getElementById('pickupItemsInputsWrap');
+            const pickupTa = document.getElementById('pickupItemsTextarea');
+
             if (catOpt.value === 'ツインズメモリー') {
                 if (titleLbl) titleLbl.innerHTML = `2. 復刻ガチャ名（8つまで個別入力） <span class="text-rose-500">*</span>`;
                 if (subWrap) {
@@ -1740,6 +1755,7 @@
                 }
                 if (titleInp) titleInp.classList.add('hidden');
                 if (dfWrap) dfWrap.classList.add('hidden');
+                if (pickupWrap) pickupWrap.classList.add('hidden');
                 if (memoryWrap) {
                     memoryWrap.classList.remove('hidden');
                     setMemoryGachaInputs(titleInp ? titleInp.value : '');
@@ -1752,13 +1768,35 @@
                 }
                 if (titleInp) titleInp.classList.add('hidden');
                 if (memoryWrap) memoryWrap.classList.add('hidden');
+                if (pickupWrap) pickupWrap.classList.add('hidden');
                 if (dfWrap) {
                     dfWrap.classList.remove('hidden');
                     setDreamfesShopInputs(titleInp ? titleInp.value : '');
                 }
+            } else if (catOpt.value === 'ピックアップガチャ' || catOpt.value === '再販') {
+                const isResale = catOpt.value === '再販';
+                if (titleLbl) {
+                    titleLbl.innerHTML = isResale
+                        ? `2. MIXガチャ名（再販タイトル）＆対象アイテム <span class="text-rose-500">*</span>`
+                        : `2. ピックアップ名＆対象アイテム <span class="text-rose-500">*</span>`;
+                }
+                if (subWrap) {
+                    subWrap.classList.add('hidden');
+                    subWrap.innerHTML = '';
+                }
+                if (memoryWrap) memoryWrap.classList.add('hidden');
+                if (dfWrap) dfWrap.classList.add('hidden');
+                if (titleInp) {
+                    titleInp.classList.remove('hidden');
+                    const parsed = splitPickupTitleAndItems(titleInp.value);
+                    titleInp.value = parsed.displayTitle;
+                    if (pickupTa) pickupTa.value = parsed.itemsRaw;
+                }
+                if (pickupWrap) pickupWrap.classList.remove('hidden');
             } else {
                 if (memoryWrap) memoryWrap.classList.add('hidden');
                 if (dfWrap) dfWrap.classList.add('hidden');
+                if (pickupWrap) pickupWrap.classList.add('hidden');
                 if (titleInp) titleInp.classList.remove('hidden');
                 if (catOpt.value === 'イベント') {
                     if (titleLbl) titleLbl.innerHTML = `2. イベント名（タブ選択 or 自由入力） <span class="text-rose-500">*</span>`;
@@ -1842,7 +1880,8 @@
         }
 
         function openEditEventModal(id) {
-            const ev = allSchedules.find(e => e.source === 'event' && e.id === id);
+            const ev = allSchedules.find(e => e.source === 'event' && String(e.id) === String(id))
+                || allRawEventRows.find(e => String(e.id) === String(id));
             if (!ev) return;
             document.getElementById('eventEditorTitle').textContent = '✏️ イベントを編集';
             document.getElementById('editEventId').value = ev.id;
@@ -1867,7 +1906,12 @@
                 ? getMemoryGachaInputs().join(' / ')
                 : category === 'ドリフェス'
                     ? getDreamfesShopInputs().join(' / ')
-                    : document.getElementById('eventTitleInput').value.trim();
+                    : (category === 'ピックアップガチャ' || category === '再販')
+                        ? buildPickupStoredTitle(
+                            document.getElementById('eventTitleInput').value.trim(),
+                            document.getElementById('pickupItemsTextarea')?.value || ''
+                        )
+                        : document.getElementById('eventTitleInput').value.trim();
             const start_date = document.getElementById('eventStartInput').value;
             const end_date = document.getElementById('eventEndInput').value || start_date;
 
@@ -1906,6 +1950,7 @@
             { key: 'ツインズメモリー', label: '📷 ツインズメモリー' },
             { key: '短期復刻', label: '🔁 短期復刻' },
             { key: 'ピックアップガチャ', label: '🎁 ピックアップガチャ' },
+            { key: '再販', label: '💫 再販' },
             { key: 'fukubukuro', label: '🎁 福袋' },
             { key: 'choicebag', label: '🛍️ Choicebag' },
             { key: 'その他イベント', label: '✨ その他イベント' }
@@ -2006,7 +2051,18 @@
             const currentViewYM = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`;
             monthSet.add(currentViewYM);
 
-            allSchedules.filter(ev => ev.source === 'event').forEach(ev => {
+            const bulkSourceEvents = allRawEventRows.length
+                ? allRawEventRows.map(ev => ({
+                    id: ev.id,
+                    title: ev.title || '',
+                    category: (ev.category || 'イベント').trim(),
+                    start_date: ev.start_date || '',
+                    end_date: ev.end_date || ev.start_date || '',
+                    color: ev.color || null
+                }))
+                : allSchedules.filter(ev => ev.source === 'event');
+
+            bulkSourceEvents.forEach(ev => {
                 const color = resolveFixedEventColor(ev.category, ev.title, ev.color || '#8d79a6');
                 if (ev.start_date && ev.start_date.length >= 7) monthSet.add(ev.start_date.slice(0, 7));
                 if (ev.end_date && ev.end_date.length >= 7) monthSet.add(ev.end_date.slice(0, 7));
@@ -2092,22 +2148,22 @@
         }
 
         function renderBulkEventEditTable() {
-            const tbody=document.getElementById('bulkEventEditTableBody'); const rows=getBulkEventEditFiltered();
+            const container=document.getElementById('bulkEventEditListContainer'); const rows=getBulkEventEditFiltered();
             const monthVal = document.getElementById('bulkEventEditMonthFilter')?.value || 'ALL';
             if(!rows.length){
                 const emptyMsg = monthVal === 'SEARCH_ONLY'
                     ? '上の検索ボックスにイベント名を入力すると該当データだけ表示されます'
                     : '条件に一致するイベントがありません';
-                tbody.innerHTML=`<tr><td colspan="6" class="p-6 text-center text-gray-400">${emptyMsg}</td></tr>`;
+                container.innerHTML=`<div class="p-6 text-center text-gray-400 border border-dashed rounded-xl bg-gray-50/70">${emptyMsg}</div>`;
                 updateBulkEventEditCounts();
                 return;
             }
-            tbody.innerHTML=rows.map(d=>{
+            container.innerHTML=rows.map(d=>{
                 const id=String(d.id);
                 const safeId=escapeHtml(id);
                 const changed=bulkEventEditIsChanged(d);
                 const checked=bulkEventEditChecked.has(id);
-                const bg=changed?'bg-amber-50':'bg-white';
+                const cardCls=changed?'bg-amber-50/90 border-amber-300':'bg-white border-purple-100';
                 const activeCat = EVENT_CATEGORY_OPTIONS.find(c => c.value.toLowerCase() === String(d.category || '').toLowerCase()) || EVENT_CATEGORY_OPTIONS[0];
 
                 const catTabsHtml = EVENT_CATEGORY_OPTIONS.map(opt => {
@@ -2115,7 +2171,7 @@
                     const btnCls = isAct
                         ? 'bg-pink-500 text-white border-pink-500 font-bold shadow-2xs'
                         : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-pink-50';
-                    return `<button type="button" onclick="selectBulkEventCategoryTab('${safeId}','${opt.value}')" class="px-1.5 py-0.5 rounded-md border text-[10px] leading-tight transition-colors ${btnCls}">${opt.value}</button>`;
+                    return `<button type="button" onclick="selectBulkEventCategoryTab('${safeId}','${opt.value}')" class="px-2 py-1 rounded-lg border text-[11px] leading-tight transition-colors ${btnCls}">${opt.value}</button>`;
                 }).join('');
 
                 let titleCellHtml = '';
@@ -2125,57 +2181,161 @@
                         const subCls = isSubAct
                             ? 'bg-purple-500 text-white border-purple-500 font-bold shadow-2xs'
                             : 'bg-purple-50/70 text-purple-900 border-purple-200 hover:bg-purple-100';
-                        return `<button type="button" onclick="selectBulkEventSubtypeTab('${safeId}','${sub.value}')" class="px-1.5 py-0.5 rounded-full border text-[10px] leading-tight transition-colors ${subCls}">${sub.value}</button>`;
+                        return `<button type="button" onclick="selectBulkEventSubtypeTab('${safeId}','${sub.value}')" class="px-2 py-1 rounded-full border text-[11px] leading-tight transition-colors ${subCls}">${sub.value}</button>`;
                     }).join('');
                     titleCellHtml = `
-                        <div class="space-y-1">
+                        <div class="space-y-1.5">
                             <div class="flex flex-wrap gap-1">${subTabsHtml}</div>
-                            <input type="text" value="${escapeHtml(d.title)}" placeholder="その他のイベント名も入力可" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-1 border rounded bg-white text-[11px]">
+                            <input type="text" value="${escapeHtml(d.title)}" placeholder="その他のイベント名も入力可" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-2 border border-purple-200 rounded-xl bg-white text-xs">
                         </div>
                     `;
                 } else if (activeCat.value === 'ツインズメモリー') {
                     const parts = splitMultiTitles(d.title);
                     titleCellHtml = `
-                        <div class="grid grid-cols-2 gap-1">
-                            ${[0, 1, 2, 3, 4, 5, 6, 7].map(idx => `<input type="text" data-mem-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="復刻ガチャ${idx + 1}" onchange="updateBulkMemoryGachaField('${safeId}', this)" class="w-full p-1 border border-purple-200 rounded bg-white text-[11px]">`).join('')}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            ${[0, 1, 2, 3, 4, 5, 6, 7].map(idx => `<input type="text" data-mem-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="復刻ガチャ${idx + 1}" onchange="updateBulkMemoryGachaField('${safeId}', this)" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-xs">`).join('')}
                         </div>
                     `;
                 } else if (activeCat.value === 'ドリフェス') {
                     const parts = splitMultiTitles(d.title);
                     titleCellHtml = `
-                        <div class="grid grid-cols-2 gap-1">
-                            ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(idx => `<input type="text" data-df-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="ショップ${idx + 1}${idx===0?'（DF17_...）':''}" onchange="updateBulkDreamfesShopField('${safeId}', this)" class="w-full p-1 border border-purple-200 rounded bg-white text-[11px]">`).join('')}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map(idx => `<input type="text" data-df-idx="${idx}" value="${escapeHtml(parts[idx] || '')}" placeholder="ショップ${idx + 1}${idx===0?'（DF17_...）':''}" onchange="updateBulkDreamfesShopField('${safeId}', this)" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-xs">`).join('')}
+                        </div>
+                    `;
+                } else if (activeCat.value === 'ピックアップガチャ' || activeCat.value === '再販') {
+                    const isResale = activeCat.value === '再販';
+                    const parsed = splitPickupTitleAndItems(d.title);
+                    const itemList = splitMultiTitles(parsed.itemsRaw);
+                    titleCellHtml = `
+                        <div class="space-y-1.5">
+                            <input type="text" value="${escapeHtml(parsed.displayTitle)}" placeholder="${isResale ? 'MIXガチャ名（例：春風MIXガチャ）' : 'ピックアップ名（例：夢現の澄宴）'}" onchange="updateBulkPickupField('${safeId}', this)" data-pickup-title="1" class="w-full p-2 border border-purple-200 rounded-xl bg-white text-xs font-bold">
+                            <textarea rows="2" placeholder="対象アイテム（/ または改行区切り）" onchange="updateBulkPickupField('${safeId}', this)" data-pickup-items="1" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-[11px]">${escapeHtml(parsed.itemsRaw)}</textarea>
+                            ${itemList.length ? `<div class="text-[10px] text-purple-800 bg-purple-50/80 px-2 py-1 rounded-lg">登録アイテム（${itemList.length}件）：${escapeHtml(itemList.join(' / '))}</div>` : ''}
                         </div>
                     `;
                 } else {
-                    titleCellHtml = `<input type="text" value="${escapeHtml(d.title)}" placeholder="${escapeHtml(activeCat.placeholder)}" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-1.5 border rounded bg-white">`;
+                    titleCellHtml = `<input type="text" value="${escapeHtml(d.title)}" placeholder="${escapeHtml(activeCat.placeholder)}" onchange="updateBulkEventEditField('${safeId}','title',this.value)" class="w-full p-2 border border-purple-200 rounded-xl bg-white text-xs">`;
                 }
 
-                return `<tr data-event-edit-id="${safeId}" class="${bg}">
-                    <td class="p-1.5 text-center align-top pt-2.5"><input type="checkbox" ${checked?'checked':''} onchange="toggleBulkEventEditRow('${safeId}',this.checked)"></td>
-                    <td class="p-1.5 align-top"><div class="flex flex-wrap gap-1">${catTabsHtml}</div></td>
-                    <td class="p-1.5 align-top">${titleCellHtml}</td>
-                    <td class="p-1.5 align-top"><input type="date" value="${escapeHtml(d.start_date)}" onchange="updateBulkEventEditField('${safeId}','start_date',this.value)" class="w-full p-1 border rounded bg-white"></td>
-                    <td class="p-1.5 align-top"><input type="date" value="${escapeHtml(d.end_date)}" onchange="updateBulkEventEditField('${safeId}','end_date',this.value)" class="w-full p-1 border rounded bg-white"></td>
-                    <td class="p-1.5 align-top"><div class="flex items-center gap-1"><input type="color" value="${escapeHtml(d.color)}" onchange="updateBulkEventEditField('${safeId}','color',this.value)" class="w-8 h-7 p-0.5 border rounded"><span class="text-[9px] text-gray-500">${escapeHtml(d.color)}</span></div></td>
-                </tr>`;
+                return `<div data-event-edit-id="${safeId}" style="border-left: 5px solid ${escapeHtml(d.color)};" class="border rounded-xl p-2.5 space-y-2 shadow-2xs ${cardCls}">
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-100 pb-1.5">
+                        <label class="inline-flex items-center gap-1.5 font-bold text-gray-800 cursor-pointer">
+                            <input type="checkbox" ${checked?'checked':''} onchange="toggleBulkEventEditRow('${safeId}',this.checked)">
+                            <span>選択</span>
+                            ${changed ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">変更あり</span>' : ''}
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 bg-gray-50 px-2 py-0.5 rounded-lg border border-gray-200 cursor-pointer">
+                            <span class="text-[10px] text-gray-600 font-bold">バー色</span>
+                            <input type="color" value="${escapeHtml(d.color)}" onchange="updateBulkEventEditField('${safeId}','color',this.value)" class="w-6 h-5 p-0 border rounded bg-white">
+                            <span class="text-[10px] text-gray-500 font-mono">${escapeHtml(d.color)}</span>
+                        </label>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-bold text-gray-500">種別</div>
+                        <div class="flex flex-wrap gap-1">${catTabsHtml}</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-bold text-gray-500">タイトル</div>
+                        ${titleCellHtml}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="text-[10px] font-bold text-gray-500 mb-0.5">開始日</div>
+                            <input type="date" value="${escapeHtml(d.start_date)}" onchange="updateBulkEventEditField('${safeId}','start_date',this.value)" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-xs">
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-bold text-gray-500 mb-0.5">終了日</div>
+                            <input type="date" value="${escapeHtml(d.end_date)}" onchange="updateBulkEventEditField('${safeId}','end_date',this.value)" class="w-full p-1.5 border border-purple-200 rounded-lg bg-white text-xs">
+                        </div>
+                    </div>
+                </div>`;
             }).join('');
             const checkAll=document.getElementById('bulkEventEditCheckAll'); if(checkAll)checkAll.checked=rows.length>0&&rows.every(r=>bulkEventEditChecked.has(String(r.id)));
             updateBulkEventEditCounts();
         }
+        function syncPickupInputsToTitle() {
+            const titleInp = document.getElementById('eventTitleInput');
+            const pickupTa = document.getElementById('pickupItemsTextarea');
+            if (!titleInp || !pickupTa) return;
+            const parsed = splitPickupTitleAndItems(titleInp.value);
+            titleInp.value = buildPickupStoredTitle(parsed.displayTitle, pickupTa.value);
+        }
+
+        let pickupCandidateSearchTimer = null;
+        function searchPickupItemCandidates(keyword) {
+            const box = document.getElementById('pickupItemCandidateResults');
+            if (!box) return;
+            const q = String(keyword || '').trim();
+            if (q.length < 2) {
+                box.classList.add('hidden');
+                box.innerHTML = '';
+                return;
+            }
+            clearTimeout(pickupCandidateSearchTimer);
+            pickupCandidateSearchTimer = setTimeout(async () => {
+                const { data, error } = await supabaseClient
+                    .from('items')
+                    .select('item_name, gacha_group_name, rarity')
+                    .ilike('item_name', `%${q}%`)
+                    .limit(15);
+                if (error || !data || !data.length) {
+                    box.innerHTML = '<div class="text-gray-400 px-1.5 py-1">該当アイテムなし</div>';
+                    box.classList.remove('hidden');
+                    return;
+                }
+                const seen = new Set();
+                const uniqueItems = data.filter(r => {
+                    const name = (r.item_name || '').trim();
+                    if (!name || seen.has(name)) return false;
+                    seen.add(name);
+                    return true;
+                });
+                box.innerHTML = uniqueItems.map(r => {
+                    const safeName = escapeHtml(r.item_name.trim());
+                    const gacha = r.gacha_group_name ? ` <span class="text-gray-400">(${escapeHtml(r.gacha_group_name)})</span>` : '';
+                    return `<button type="button" onclick="appendPickupItemCandidate('${safeName}')" class="w-full text-left px-2 py-1 rounded hover:bg-purple-50 flex items-center justify-between gap-1">
+                        <span class="truncate font-medium text-gray-800">${safeName}${gacha}</span>
+                        <span class="text-[10px] text-purple-600 font-bold shrink-0">＋追加</span>
+                    </button>`;
+                }).join('');
+                box.classList.remove('hidden');
+            }, 250);
+        }
+
+        function appendPickupItemCandidate(itemName) {
+            const ta = document.getElementById('pickupItemsTextarea');
+            if (!ta || !itemName) return;
+            const current = splitMultiTitles(ta.value);
+            if (!current.includes(itemName)) {
+                current.push(itemName);
+                ta.value = current.join(' / ');
+                syncPickupInputsToTitle();
+            }
+        }
+
+        function updateBulkPickupField(id, inputEl) {
+            const card = inputEl.closest('[data-event-edit-id]');
+            if (!card) return;
+            const tInp = card.querySelector('input[data-pickup-title]');
+            const iTa = card.querySelector('textarea[data-pickup-items]');
+            const stored = buildPickupStoredTitle(tInp ? tInp.value : '', iTa ? iTa.value : '');
+            updateBulkEventEditField(id, 'title', stored);
+        }
+
         function updateBulkMemoryGachaField(id, inputEl) {
-            const tr = inputEl.closest('tr');
-            if (!tr) return;
-            const vals = Array.from(tr.querySelectorAll('input[data-mem-idx]'))
+            const card = inputEl.closest('[data-event-edit-id]');
+            if (!card) return;
+            const vals = Array.from(card.querySelectorAll('input[data-mem-idx]'))
                 .map(el => (el.value || '').trim())
                 .filter(Boolean);
             updateBulkEventEditField(id, 'title', vals.join(' / '));
         }
 
         function updateBulkDreamfesShopField(id, inputEl) {
-            const tr = inputEl.closest('tr');
-            if (!tr) return;
-            const vals = Array.from(tr.querySelectorAll('input[data-df-idx]'))
+            const card = inputEl.closest('[data-event-edit-id]');
+            if (!card) return;
+            const vals = Array.from(card.querySelectorAll('input[data-df-idx]'))
                 .map(el => (el.value || '').trim())
                 .filter(Boolean);
             updateBulkEventEditField(id, 'title', vals.join(' / '));
@@ -2253,7 +2413,7 @@
                 const category=(rawCat||'イベント').trim();
                 const baseTitle=(rawTitle||'').trim();
                 if(!baseTitle||!start_date)continue;
-                const isPickup=category==='ピックアップガチャ';
+                const isPickup=(category==='ピックアップガチャ' || category==='再販');
                 const itemsRaw=isPickup?(col5||'').trim():'';
                 const colorRaw=isPickup?(col6||'').trim():(col5||'').trim();
                 const title=isPickup?buildPickupStoredTitle(baseTitle,itemsRaw):baseTitle;
